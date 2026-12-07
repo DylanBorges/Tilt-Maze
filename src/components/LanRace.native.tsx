@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, BackHandler, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Network from 'expo-network';
 import TcpSocket from 'react-native-tcp-socket';
@@ -29,6 +29,7 @@ export default function LanRace() {
   const [roomSize, setRoomSize] = useState<ProceduralSize>('medium');
   const [roomSeed, setRoomSeed] = useState(() => Math.floor(Math.random()*1000000));
   const [width, setWidth] = useState(300);
+  const [roomIp, setRoomIp] = useState<string | null>(null);
   const socket = useRef<Socket | null>(null);
   const server = useRef<Server | null>(null);
   const interval = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -36,6 +37,11 @@ export default function LanRace() {
   const lastInput = useRef(0);
   const closed = useRef(false);
   const { tiltRef, setManualTilt, isSensorAvailable } = useTiltSensor({enabled:!!level,settings});
+  const leaveRoomRef = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => leaveRoomRef.current());
+    return () => sub.remove();
+  }, []);
   const stop = () => {
     closed.current = true;
     if (interval.current) clearInterval(interval.current);
@@ -45,11 +51,13 @@ export default function LanRace() {
   };
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
+      // Sala criada e ainda sem convidado: mantém aberta para dar tempo de enviar o IP (ex.: WhatsApp).
+      if(state !== 'active' && server.current && !socket.current) return;
       if(state !== 'active') { stop(); setLevel(null); setFrame(null); setBusy(false); setMessage('Partida encerrada: mantenha o jogo aberto nos dois celulares.'); }
     });
     return () => {sub.remove(); stop();};
   }, []);
-  const fail = (text: string) => {stop(); setBusy(false); setLevel(null); setFrame(null); setMessage(text);};
+  const fail = (text: string) => {stop(); setRoomIp(null); setBusy(false); setLevel(null); setFrame(null); setMessage(text);};
   const send = (s: Socket, data: unknown) => s.write(JSON.stringify(data)+'\n');
   const listen = (s: Socket, receive: (data: Record<string, unknown>) => void) => {
     let buffer = '';
@@ -77,6 +85,7 @@ export default function LanRace() {
       const ip=await Network.getIpAddressAsync();
       if(closed.current) return;
       if(ip==='0.0.0.0') throw new Error('IP');
+      setRoomIp(ip);
       const seed=roomSeed;
       const size=roomSize;
       const map=createRaceLevel(seed,size);
@@ -132,6 +141,10 @@ export default function LanRace() {
       });
     } catch {fail('Não foi possível conectar. Confira o endereço e tente novamente.');}
   };
+  const leaveRoom = () => {stop();setRoomIp(null);setLevel(null);setFrame(null);setBusy(false);setMessage('Conectem os dois celulares ao mesmo Wi-Fi.');};
+  useEffect(() => {
+    leaveRoomRef.current = () => { if (!busy) return false; leaveRoom(); return true; };
+  });
   return <ScrollView style={styles.page} contentContainerStyle={styles.content} onLayout={e=>setWidth(e.nativeEvent.layout.width-40)}>
     <Text style={styles.title}>Corrida no Wi-Fi</Text>
     <Text style={styles.text}>{message}</Text>
@@ -161,13 +174,16 @@ export default function LanRace() {
       <MazeBoard level={level} ball={frame.balls[player]} opponent={frame.balls[1-player]} maxWidth={Math.min(width,600)} maxHeight={420}/>
       {frame.winner===null && !frame.countdown && <VirtualTiltControls onChangeTilt={setManualTilt} isSensorAvailable={isSensorAvailable}/>}
     </>}
-    {busy && <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();setLevel(null);setFrame(null);setBusy(false);setMessage('Conectem os dois celulares ao mesmo Wi-Fi.');}}><Text style={styles.label}>Sair da sala</Text></Pressable>}
-    <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();router.dismissTo('/');}}><Text style={styles.label}>Voltar ao menu</Text></Pressable>
+    {busy && roomIp && !level && <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{Share.share({message:'Entre na minha sala do Tilt Maze (Corrida no Wi-Fi). Conecte no mesmo Wi-Fi e digite este endereço: '+roomIp});}}><Text style={styles.label}>Compartilhar endereço</Text></Pressable>}
+    {busy && <Pressable accessibilityRole="button" style={styles.button} onPress={leaveRoom}><Text style={styles.label}>Sair da sala</Text></Pressable>}
+    <View style={styles.spacer} />
+    <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();router.dismissTo('/play');}}><Text style={styles.label}>Voltar ao menu</Text></Pressable>
   </ScrollView>;
 }
 const styles=StyleSheet.create({
   page:{flex:1,backgroundColor:'#090D16'},
-  content:{padding:20,paddingTop:48,gap:16,alignItems:'stretch'},
+  content:{flexGrow:1,padding:20,paddingTop:48,gap:16,alignItems:'stretch'},
+  spacer:{flexGrow:1},
   title:{color:'#F8FAFC',fontSize:22,fontWeight:'800'},
   text:{color:'#CBD5E1',fontSize:16,lineHeight:24},
   button:{backgroundColor:'#075985',padding:16,borderRadius:12,minHeight:48},
