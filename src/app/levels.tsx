@@ -1,183 +1,98 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeBack } from '../hooks/useSafeBack';
+import { GameIcon, IconLabel } from '../components/GameIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGame } from '../context/GameContext';
-import { formatTimeMs } from '../game/engine';
-import { countHazards, LEVELS } from '../levels/levelsData';
+import { LEVELS } from '../levels/levelsData';
 
-export default function LevelSelectScreen() {
+export default function NewGameScreen() {
   const router = useRouter();
-  const { progress } = useGame();
-  const [practiceUnlockAll, setPracticeUnlockAll] = useState(false);
+  const goBack = useSafeBack('/play');
+  const { progress, settings } = useGame();
+  const completedCount = progress.completedLevels.length;
+  const nextLevelId = Math.min(LEVELS.length, progress.highestUnlockedLevel);
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
         <Pressable
-          style={({ pressed }) => [
-            styles.backButton,
-            pressed && styles.pressed,
-          ]}
-          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          onPress={goBack}
         >
-          <Text style={styles.backButtonText}>← Menu</Text>
+          <IconLabel
+            icon="back"
+            label="Menu"
+            color="#E2E8F0"
+            size={14}
+            textStyle={styles.backButtonText}
+            style={{ gap: 6 }}
+          />
         </Pressable>
-        <View style={styles.headerTitleCol}>
-          <Text style={styles.headerTitle}>Selecionar Fase</Text>
-          <Text style={styles.headerSub}>
-            {progress.completedLevels.length} de {LEVELS.length} fases
-            concluídas
-          </Text>
-        </View>
-        <Pressable
-          style={[
-            styles.unlockToggle,
-            practiceUnlockAll && styles.unlockToggleActive,
-          ]}
-          onPress={() => setPracticeUnlockAll((prev) => !prev)}
-        >
-          <Text style={styles.unlockToggleText}>
-            {practiceUnlockAll ? 'Modo Livre: ON' : 'Modo Livre'}
-          </Text>
-        </Pressable>
+        <Text pointerEvents="none" style={styles.headerTitle}>
+          Novo Jogo
+        </Text>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {LEVELS.map((level) => {
-          const isCompleted = progress.completedLevels.includes(level.id);
-          const isUnlocked =
-            practiceUnlockAll ||
-            level.id <= progress.highestUnlockedLevel ||
-            isCompleted;
-          const bestTime = progress.bestTimesMs[level.id];
-          const hazards = countHazards(level);
+      <View style={styles.content}>
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>
+              {completedCount}/{LEVELS.length}
+            </Text>
+            <Text style={styles.statLabel}>Fases Concluídas</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>Fase {nextLevelId}</Text>
+            <Text style={styles.statLabel}>Desbloqueada</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>
+              {settings.sensitivity.toFixed(1)}x
+            </Text>
+            <Text style={styles.statLabel}>Sensibilidade</Text>
+          </View>
+        </View>
 
-          return (
-            <Pressable
-              key={level.id}
-              disabled={!isUnlocked}
-              onPress={() =>
-                router.push({
-                  pathname: '/game',
-                  params: { levelId: String(level.id) },
-                })
-              }
-              style={({ pressed }) => [
-                styles.levelCard,
-                !isUnlocked && styles.levelCardLocked,
-                pressed && isUnlocked && styles.pressed,
-              ]}
-            >
-              <View style={styles.cardTopRow}>
-                <View
-                  style={[
-                    styles.levelNumberBadge,
-                    {
-                      backgroundColor: isUnlocked
-                        ? level.accentColor
-                        : '#334155',
-                    },
-                  ]}
-                >
-                  <Text style={styles.levelNumberText}>
-                    {isUnlocked ? level.id : '🔒'}
-                  </Text>
-                </View>
+        <Pressable
+          style={({ pressed }) => [styles.groupButton, pressed && styles.pressed]}
+          onPress={() => router.push('/phases')}
+        >
+          <GameIcon name="levels" size={28} color="#38BDF8" />
+          <View style={styles.titleColumn}>
+            <Text style={styles.cardName}>As 5 Fases Básicas</Text>
+            <Text style={styles.cardSub}>
+              {progress.completedLevels.length} de {LEVELS.length} fases
+              concluídas
+            </Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
 
-                <View style={styles.titleColumn}>
-                  <View style={styles.nameRow}>
-                    <Text style={styles.levelName}>{level.name}</Text>
-                    {isCompleted && (
-                      <View style={styles.completedChip}>
-                        <Text style={styles.completedChipText}>✓ Concluída</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.levelSubtitle}>{level.subtitle}</Text>
-                </View>
-              </View>
-
-              <View style={styles.metaRow}>
-                <View style={styles.metaPill}>
-                  <Text style={styles.metaLabel}>Dificuldade:</Text>
-                  <Text
-                    style={[styles.metaValue, { color: level.accentColor }]}
-                  >
-                    {level.difficulty}
-                  </Text>
-                </View>
-
-                <View style={styles.metaPill}>
-                  <Text style={styles.metaLabel}>Grade:</Text>
-                  <Text style={styles.metaValue}>
-                    {level.cols}×{level.rows}
-                  </Text>
-                </View>
-
-                <View style={styles.metaPill}>
-                  <Text style={styles.metaLabel}>Armadilhas:</Text>
-                  <Text
-                    style={[
-                      styles.metaValue,
-                      hazards > 0 && { color: '#F87171' },
-                    ]}
-                  >
-                    {hazards}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.cardFooter}>
-                <View>
-                  <Text style={styles.recordLabel}>Melhor Tempo</Text>
-                  <Text style={styles.recordValue}>
-                    {bestTime !== undefined
-                      ? formatTimeMs(bestTime)
-                      : '--:--.--'}
-                  </Text>
-                </View>
-
-                <View>
-                  <Text style={styles.recordLabel}>Tempo Alvo</Text>
-                  <Text style={styles.parValue}>
-                    {formatTimeMs(level.parTimeMs)}
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.playBadge,
-                    !isUnlocked && styles.playBadgeLocked,
-                  ]}
-                >
-                  <Text style={styles.playBadgeText}>
-                    {isUnlocked ? 'Jogar ▶' : 'Bloqueada'}
-                  </Text>
-                </View>
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+        <Pressable
+          style={({ pressed }) => [
+            styles.proceduralCard,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => router.push('/procedural')}
+        >
+          <GameIcon name="dice" size={28} color="#A78BFA" />
+          <View style={styles.titleColumn}>
+            <Text style={styles.cardName}>Labirintos Infinitos</Text>
+            <Text style={styles.cardSub}>
+              Labirintos gigantes, sempre diferentes. Dá conta?
+            </Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#090D16',
-  },
+  safeArea: { flex: 1, backgroundColor: '#090D16' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -193,173 +108,54 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#1E293B',
   },
-  backButtonText: {
-    color: '#E2E8F0',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  headerTitleCol: {
-    flex: 1,
-  },
+  backButtonText: { color: '#E2E8F0', fontSize: 13, fontWeight: '700' },
   headerTitle: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    textAlign: 'center',
     color: '#F8FAFC',
     fontSize: 18,
     fontWeight: '800',
   },
-  headerSub: {
-    color: '#94A3B8',
-    fontSize: 12,
-  },
-  unlockToggle: {
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    borderRadius: 9,
-    backgroundColor: '#1E293B',
-    borderWidth: 1,
-    borderColor: '#334155',
-  },
-  unlockToggleActive: {
-    backgroundColor: '#0369A1',
-    borderColor: '#38BDF8',
-  },
-  unlockToggleText: {
-    color: '#E2E8F0',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  listContent: {
-    padding: 16,
-    gap: 14,
-    paddingBottom: 32,
-  },
-  levelCard: {
+  content: { padding: 16, gap: 14 },
+  statsRow: { flexDirection: 'row', gap: 10 },
+  statCard: {
+    flex: 1,
     backgroundColor: '#131C2E',
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: '#1E293B',
-    gap: 12,
   },
-  levelCardLocked: {
-    opacity: 0.55,
-    backgroundColor: '#0F1624',
-  },
-  pressed: {
-    opacity: 0.84,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  levelNumberBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  levelNumberText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  titleColumn: {
-    flex: 1,
-  },
-  nameRow: {
+  statValue: { fontSize: 17, fontWeight: '800', color: '#38BDF8' },
+  statLabel: { fontSize: 11, color: '#94A3B8', marginTop: 3, textAlign: 'center' },
+  groupButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  levelName: {
-    color: '#F8FAFC',
-    fontSize: 17,
-    fontWeight: '800',
-    flexShrink: 1,
-  },
-  completedChip: {
-    backgroundColor: 'rgba(16, 185, 129, 0.18)',
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#10B981',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    borderColor: '#38BDF8',
+    backgroundColor: '#0C2A44',
   },
-  completedChipText: {
-    color: '#34D399',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  levelSubtitle: {
-    color: '#94A3B8',
-    fontSize: 13,
-    marginTop: 4,
-    lineHeight: 18,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  metaPill: {
+  proceduralCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0B1120',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    gap: 5,
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(124, 58, 237, 0.45)',
+    backgroundColor: 'rgba(124, 58, 237, 0.08)',
   },
-  metaLabel: {
-    color: '#64748B',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  metaValue: {
-    color: '#E2E8F0',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#1E293B',
-  },
-  recordLabel: {
-    color: '#64748B',
-    fontSize: 11,
-  },
-  recordValue: {
-    color: '#38BDF8',
-    fontSize: 15,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    marginTop: 2,
-  },
-  parValue: {
-    color: '#CBD5E1',
-    fontSize: 14,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-    marginTop: 2,
-  },
-  playBadge: {
-    backgroundColor: '#0284C7',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-  },
-  playBadgeLocked: {
-    backgroundColor: '#1E293B',
-  },
-  playBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-  },
+  groupIcon: { fontSize: 26, color: '#38BDF8' },
+  titleColumn: { flex: 1 },
+  cardName: { color: '#F8FAFC', fontSize: 17, fontWeight: '800' },
+  cardSub: { color: '#94A3B8', fontSize: 13, marginTop: 4, lineHeight: 18 },
+  chevron: { color: '#64748B', fontSize: 24, fontWeight: '600' },
+  pressed: { opacity: 0.84 },
 });

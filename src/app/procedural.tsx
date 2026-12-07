@@ -7,6 +7,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeBack } from '../hooks/useSafeBack';
+import { GameIcon, IconLabel } from '../components/GameIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   PROCEDURAL_PRESETS,
@@ -15,6 +17,7 @@ import {
 
 export default function ProceduralMazeScreen() {
   const router = useRouter();
+  const goBack = useSafeBack('/levels');
   const [selectedSize, setSelectedSize] = useState<ProceduralSize>('medium');
   const [seed, setSeed] = useState<number>(() =>
     Math.floor(100000 + Math.random() * 900000)
@@ -44,14 +47,21 @@ export default function ProceduralMazeScreen() {
             styles.backButton,
             pressed && styles.pressed,
           ]}
-          onPress={() => router.back()}
+          onPress={goBack}
         >
-          <Text style={styles.backButtonText}>← Menu</Text>
+          <IconLabel
+            icon="back"
+            label="Menu"
+            color="#E2E8F0"
+            size={14}
+            textStyle={styles.backButtonText}
+            style={{ gap: 6 }}
+          />
         </Pressable>
         <View style={styles.headerTitleCol}>
-          <Text style={styles.headerTitle}>Labirintos Procedurais</Text>
+          <Text style={styles.headerTitle}>Labirintos Infinitos</Text>
           <Text style={styles.headerSub}>
-            Fases infinitas maiores que a tela com câmera móvel
+            Sempre um labirinto novo. Até onde você vai?
           </Text>
         </View>
       </View>
@@ -62,14 +72,11 @@ export default function ProceduralMazeScreen() {
       >
         {/* Banner de Destaque */}
         <View style={styles.heroBanner}>
-          <Text style={styles.heroIcon}>🎲</Text>
-          <Text style={styles.heroTitle}>Geração Procedural Infinita</Text>
+          <GameIcon name="dice" size={44} color="#A78BFA" />
+          <Text style={styles.heroTitle}>Sempre um desafio novo</Text>
           <Text style={styles.heroDesc}>
-            Cada partida cria um labirinto totalmente inédito usando o algoritmo
-            matemático <Text style={styles.bold}>DFS Backtracking</Text>.
-            Labirintos médios e gigantes ativam a{' '}
-            <Text style={styles.bold}>Câmera com Viewport Móvel</Text> e o{' '}
-            <Text style={styles.bold}>Minimapa (Radar)</Text>!
+            Cada partida traz um labirinto que você nunca viu. Escolha o
+            tamanho e tente <Text style={styles.bold}>chegar ao fim</Text>!
           </Text>
         </View>
 
@@ -107,9 +114,9 @@ export default function ProceduralMazeScreen() {
 
                 <Text style={styles.cardTitle}>
                   {key === 'small' && 'Pequeno'}
-                  {key === 'medium' && 'Médio (Câmera Móvel)'}
-                  {key === 'large' && 'Grande (Exploração)'}
-                  {key === 'titan' && 'Titã (Masmorra Gigante)'}
+                  {key === 'medium' && 'Médio'}
+                  {key === 'large' && 'Grande'}
+                  {key === 'titan' && 'Titã'}
                 </Text>
 
                 <Text style={styles.cardSub}>
@@ -140,43 +147,19 @@ export default function ProceduralMazeScreen() {
               ]}
               onPress={handleRandomizeSeed}
             >
-              <Text style={styles.randomBtnText}>🎲 Sortear Outro</Text>
+              <IconLabel
+                icon="dice"
+                label="Sortear Outro"
+                color="#E2E8F0"
+                size={16}
+                textStyle={styles.randomBtnText}
+                style={{ gap: 6 }}
+              />
             </Pressable>
           </View>
           <Text style={styles.seedHint}>
-            A mesma semente sempre gera exatamente o mesmo labirinto. Você pode
-            compartilhar o código da semente com amigos para competir pelo melhor
-            tempo!
+            A mesma semente sempre gera exatamente o mesmo labirinto.
           </Text>
-        </View>
-
-        {/* Resumo da Partida */}
-        <View style={styles.summaryBox}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryKey}>Dimensão Total:</Text>
-            <Text style={styles.summaryVal}>
-              {currentPreset.cols * currentPreset.rows} células (
-              {currentPreset.cols}×{currentPreset.rows})
-            </Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryKey}>Câmera Móvel:</Text>
-            <Text style={styles.summaryVal}>
-              {currentPreset.cols > 11 ? '✓ Ativa (Viewport Dinâmico)' : 'Tela Cheia'}
-            </Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryKey}>Minimapa (Radar):</Text>
-            <Text style={styles.summaryVal}>
-              {currentPreset.cols > 11 ? '✓ HUD Superior Direito' : 'Não necessário'}
-            </Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryKey}>Garantia Matemática:</Text>
-            <Text style={[styles.summaryVal, { color: '#34D399' }]}>
-              100% Solucionável (Sem becos infinitos)
-            </Text>
-          </View>
         </View>
 
         {/* Botão de Iniciar */}
@@ -188,9 +171,14 @@ export default function ProceduralMazeScreen() {
           ]}
           onPress={handleStartGame}
         >
-          <Text style={styles.playButtonText}>
-            JOGAR LABIRINTO {currentPreset.cols}×{currentPreset.rows} ▶
-          </Text>
+          <IconLabel
+            icon="play"
+            label={`JOGAR LABIRINTO ${currentPreset.cols}×${currentPreset.rows}`}
+            color="#FFFFFF"
+            size={18}
+            textStyle={styles.playButtonText}
+            style={{ flexDirection: 'row-reverse' }}
+          />
         </Pressable>
       </ScrollView>
     </SafeAreaView>

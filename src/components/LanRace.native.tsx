@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Network from 'expo-network';
 import TcpSocket from 'react-native-tcp-socket';
@@ -9,7 +9,8 @@ import { MazeBoard } from './MazeBoard';
 import { VirtualTiltControls } from './VirtualTiltControls';
 import { useGame } from '../context/GameContext';
 import { useTiltSensor } from '../sensors/useTiltSensor';
-import { createRaceLevel } from '../game/raceLevel';
+import { createRaceLevel, isProceduralSize } from '../game/raceLevel';
+import { PROCEDURAL_PRESETS, ProceduralSize } from '../game/mazeGenerator';
 
 import { createInitialBallState, stepBallPhysics } from '../game/engine';
 import { BallState, LevelDefinition, Vector2D } from '../types/game';
@@ -25,6 +26,8 @@ export default function LanRace() {
   const [level, setLevel] = useState<LevelDefinition | null>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
   const [player, setPlayer] = useState(0);
+  const [roomSize, setRoomSize] = useState<ProceduralSize>('medium');
+  const [roomSeed, setRoomSeed] = useState(() => Math.floor(Math.random()*1000000));
   const [width, setWidth] = useState(300);
   const socket = useRef<Socket | null>(null);
   const server = useRef<Server | null>(null);
@@ -74,8 +77,9 @@ export default function LanRace() {
       const ip=await Network.getIpAddressAsync();
       if(closed.current) return;
       if(ip==='0.0.0.0') throw new Error('IP');
-      const seed=Math.floor(Math.random()*1000000);
-      const map=createRaceLevel(seed);
+      const seed=roomSeed;
+      const size=roomSize;
+      const map=createRaceLevel(seed,size);
       const reverse={...map,grid:map.grid.map(row=>row.map(cell=>cell===2?3:cell===3?2:cell))} as LevelDefinition;
       server.current=TcpSocket.createServer(s=>{
         if(socket.current) {s.destroy(); return;}
@@ -85,7 +89,7 @@ export default function LanRace() {
             remoteTilt.current={x:Math.max(-1.8,Math.min(1.8,data.x)),y:Math.max(-1.8,Math.min(1.8,data.y))}; lastInput.current=Date.now();
           }
         });
-        send(s,{type:'map',seed});
+        send(s,{type:'map',seed,size});
         setLevel(map); setMessage('Você é azul; o adversário é laranja. Alcance a extremidade oposta.');
         let balls=[createInitialBallState(map),createInitialBallState(reverse)];
         let winner: number|null=null;
@@ -118,7 +122,7 @@ export default function LanRace() {
       socket.current=s;
       listen(s,data=>{
         if(data.type==='map' && typeof data.seed==='number' && Number.isFinite(data.seed)) {
-          setLevel(createRaceLevel(data.seed));
+          setLevel(createRaceLevel(data.seed, isProceduralSize(data.size) ? data.size : 'medium'));
           setMessage('Você começa no lado verde. Alcance o círculo azul.');
         }
         if(data.type==='frame' && Array.isArray(data.balls) && data.balls.length===2
@@ -132,17 +136,33 @@ export default function LanRace() {
     <Text style={styles.title}>Corrida no Wi-Fi</Text>
     <Text style={styles.text}>{message}</Text>
     {!busy && <>
-      <Pressable accessibilityRole="button" style={styles.button} onPress={host}><Text style={styles.label}>Criar sala</Text></Pressable>
       <TextInput style={styles.input} accessibilityLabel="Endereço da sala" placeholder="Ex.: 192.168.1.10" placeholderTextColor="#94A3B8" value={address} onChangeText={setAddress} keyboardType="decimal-pad" autoCapitalize="none" />
       <Pressable accessibilityRole="button" style={styles.button} onPress={join}><Text style={styles.label}>Entrar na sala</Text></Pressable>
+      <Text style={styles.optionsLabel}>Tamanho do labirinto</Text>
+      <View style={styles.sizeRow}>
+        {(Object.keys(PROCEDURAL_PRESETS) as ProceduralSize[]).map(key=>{
+          const preset=PROCEDURAL_PRESETS[key];
+          const selected=roomSize===key;
+          return <Pressable key={key} accessibilityRole="button" style={[styles.sizeChip, selected && styles.sizeChipActive]} onPress={()=>setRoomSize(key)}>
+            <Text style={[styles.sizeChipText, selected && styles.sizeChipTextActive]}>{preset.cols}×{preset.rows}</Text>
+          </Pressable>;
+        })}
+      </View>
+      <View style={styles.seedRow}>
+        <Text style={styles.seedText}>Seed: #{roomSeed}</Text>
+        <Pressable accessibilityRole="button" style={styles.seedButton} onPress={()=>setRoomSeed(Math.floor(Math.random()*1000000))}>
+          <Text style={styles.seedButtonText}>Mudar seed</Text>
+        </Pressable>
+      </View>
+      <Pressable accessibilityRole="button" style={styles.button} onPress={host}><Text style={styles.label}>Criar sala</Text></Pressable>
     </>}
     {level && frame && <>
       <Text style={styles.title}>{frame.countdown ? 'Começa em '+frame.countdown : frame.winner===null ? 'Corrida em andamento' : frame.winner===2 ? 'Empate!' : frame.winner===player ? 'Você venceu!' : 'O adversário venceu!'}</Text>
       <MazeBoard level={level} ball={frame.balls[player]} opponent={frame.balls[1-player]} maxWidth={Math.min(width,600)} maxHeight={420}/>
       {frame.winner===null && !frame.countdown && <VirtualTiltControls onChangeTilt={setManualTilt} isSensorAvailable={isSensorAvailable}/>}
     </>}
-    <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();setLevel(null);setFrame(null);setBusy(false);setMessage('Conectem os dois celulares ao mesmo Wi-Fi.');}}><Text style={styles.label}>Sair da sala / Nova partida</Text></Pressable>
-    <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();router.back();}}><Text style={styles.label}>Voltar ao menu</Text></Pressable>
+    {busy && <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();setLevel(null);setFrame(null);setBusy(false);setMessage('Conectem os dois celulares ao mesmo Wi-Fi.');}}><Text style={styles.label}>Sair da sala</Text></Pressable>}
+    <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();router.dismissTo('/');}}><Text style={styles.label}>Voltar ao menu</Text></Pressable>
   </ScrollView>;
 }
 const styles=StyleSheet.create({
@@ -151,6 +171,16 @@ const styles=StyleSheet.create({
   title:{color:'#F8FAFC',fontSize:22,fontWeight:'800'},
   text:{color:'#CBD5E1',fontSize:16,lineHeight:24},
   button:{backgroundColor:'#075985',padding:16,borderRadius:12,minHeight:48},
+  optionsLabel:{color:'#94A3B8',fontSize:13,fontWeight:'700',marginTop:24},
+  sizeRow:{flexDirection:'row',gap:8},
+  sizeChip:{flex:1,backgroundColor:'#1E293B',borderRadius:10,paddingVertical:10,borderWidth:1,borderColor:'#334155'},
+  sizeChipActive:{backgroundColor:'rgba(2,132,199,0.25)',borderColor:'#38BDF8'},
+  sizeChipText:{color:'#94A3B8',fontSize:13,fontWeight:'700',textAlign:'center'},
+  sizeChipTextActive:{color:'#38BDF8'},
+  seedRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#1E293B',borderRadius:12,padding:12},
+  seedText:{color:'#F8FAFC',fontSize:16,fontWeight:'700'},
+  seedButton:{backgroundColor:'#334155',borderRadius:10,paddingVertical:8,paddingHorizontal:12},
+  seedButtonText:{color:'#E2E8F0',fontSize:13,fontWeight:'700'},
   label:{color:'#FFFFFF',fontSize:16,fontWeight:'700',textAlign:'center'},
   input:{backgroundColor:'#1E293B',color:'#FFFFFF',padding:16,borderRadius:12,fontSize:18},
 });

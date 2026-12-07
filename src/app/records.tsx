@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Pressable,
@@ -7,15 +6,26 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeBack } from '../hooks/useSafeBack';
+import { GameIcon, IconLabel } from '../components/GameIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGame } from '../context/GameContext';
 import { formatTimeMs } from '../game/engine';
+import { PROCEDURAL_PRESETS, ProceduralSize } from '../game/mazeGenerator';
 import { LEVELS } from '../levels/levelsData';
 
+const SIZE_NAMES: Record<ProceduralSize, string> = {
+  small: 'Pequeno',
+  medium: 'Médio',
+  large: 'Grande',
+  titan: 'Titã',
+};
+
 export default function RecordsScreen() {
-  const router = useRouter();
+  const goBack = useSafeBack('/play');
   const { progress, resetProgress } = useGame();
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [tab, setTab] = useState<'levels' | 'infinite'>('levels');
 
   const completedCount = progress.completedLevels.length;
   const totalBestMs = LEVELS.reduce((acc, lvl) => {
@@ -36,14 +46,21 @@ export default function RecordsScreen() {
             styles.backButton,
             pressed && styles.pressed,
           ]}
-          onPress={() => router.back()}
+          onPress={goBack}
         >
-          <Text style={styles.backButtonText}>← Menu</Text>
+          <IconLabel
+            icon="back"
+            label="Menu"
+            color="#E2E8F0"
+            size={14}
+            textStyle={styles.backButtonText}
+            style={{ gap: 6 }}
+          />
         </Pressable>
         <View style={styles.headerTitleCol}>
           <Text style={styles.headerTitle}>Recordes e Progresso</Text>
           <Text style={styles.headerSub}>
-            Dados armazenados localmente no dispositivo
+            Seus melhores tempos e partidas mais recentes
           </Text>
         </View>
       </View>
@@ -52,93 +69,177 @@ export default function RecordsScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Resumo Geral */}
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryVal}>
-              {completedCount}/{LEVELS.length}
+        <View style={styles.tabsRow}>
+          <Pressable
+            style={[styles.tabBtn, tab === 'levels' && styles.tabBtnActive]}
+            onPress={() => setTab('levels')}
+          >
+            <Text
+              style={[styles.tabText, tab === 'levels' && styles.tabTextActive]}
+            >
+              Fases
             </Text>
-            <Text style={styles.summaryLbl}>Fases Vencidas</Text>
-          </View>
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryVal}>
-              Fase {progress.highestUnlockedLevel}
+          </Pressable>
+          <Pressable
+            style={[styles.tabBtn, tab === 'infinite' && styles.tabBtnActive]}
+            onPress={() => setTab('infinite')}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                tab === 'infinite' && styles.tabTextActive,
+              ]}
+            >
+              Labirintos Infinitos
             </Text>
-            <Text style={styles.summaryLbl}>Maior Desbloqueada</Text>
-          </View>
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryVal}>
-              {completedCount > 0 ? formatTimeMs(totalBestMs) : '--:--.--'}
-            </Text>
-            <Text style={styles.summaryLbl}>Soma dos Recordes</Text>
-          </View>
+          </Pressable>
         </View>
 
-        {/* Tabela de Recordes por Fase */}
-        <Text style={styles.sectionTitle}>MELHORES TEMPOS POR FASE</Text>
+        {tab === 'levels' ? (
+          <>
+          {/* Resumo Geral */}
+          <View style={styles.summaryRow}>
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryVal}>
+                {completedCount}/{LEVELS.length}
+              </Text>
+              <Text style={styles.summaryLbl}>Fases Vencidas</Text>
+            </View>
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryVal}>
+                Fase {progress.highestUnlockedLevel}
+              </Text>
+              <Text style={styles.summaryLbl}>Maior Desbloqueada</Text>
+            </View>
+            <View style={styles.summaryCard}>
+              <Text style={styles.summaryVal}>
+                {completedCount > 0 ? formatTimeMs(totalBestMs) : '--:--.--'}
+              </Text>
+              <Text style={styles.summaryLbl}>Soma dos Recordes</Text>
+            </View>
+          </View>
 
-        <View style={styles.recordsList}>
-          {LEVELS.map((level) => {
-            const bestTime = progress.bestTimesMs[level.id];
-            const isCompleted = progress.completedLevels.includes(level.id);
-            const beatPar =
-              bestTime !== undefined && bestTime <= level.parTimeMs;
+          {/* Tabela de Recordes por Fase */}
+          <Text style={styles.sectionTitle}>MELHORES TEMPOS POR FASE</Text>
 
-            return (
-              <View key={level.id} style={styles.recordItem}>
-                <View
-                  style={[
-                    styles.levelBadge,
-                    {
-                      backgroundColor: isCompleted
-                        ? level.accentColor
-                        : '#1E293B',
-                    },
-                  ]}
-                >
-                  <Text style={styles.levelBadgeText}>{level.id}</Text>
-                </View>
+          <View style={styles.recordsList}>
+            {LEVELS.map((level) => {
+              const bestTime = progress.bestTimesMs[level.id];
+              const isCompleted = progress.completedLevels.includes(level.id);
+              const lastTime = progress.lastTimesMs[level.id];
 
-                <View style={styles.recordInfoCol}>
-                  <Text style={styles.recordLevelName}>{level.name}</Text>
-                  <Text style={styles.recordDifficulty}>
-                    {level.difficulty} • Alvo: {formatTimeMs(level.parTimeMs)}
-                  </Text>
-                </View>
-
-                <View style={styles.timeCol}>
-                  <Text
+              return (
+                <View key={level.id} style={styles.recordItem}>
+                  <View
                     style={[
-                      styles.bestTimeText,
-                      bestTime === undefined && styles.emptyTimeText,
+                      styles.levelBadge,
+                      {
+                        backgroundColor: isCompleted
+                          ? level.accentColor
+                          : '#1E293B',
+                      },
                     ]}
                   >
-                    {bestTime !== undefined
-                      ? formatTimeMs(bestTime)
-                      : '--:--.--'}
-                  </Text>
-                  {isCompleted && (
+                    <Text style={styles.levelBadgeText}>{level.id}</Text>
+                  </View>
+
+                  <View style={styles.recordInfoCol}>
+                    <Text style={styles.recordLevelName}>{level.name}</Text>
+                    <Text style={styles.recordDifficulty}>
+                      {level.difficulty} • Melhor:{' '}
+                      {bestTime !== undefined
+                        ? formatTimeMs(bestTime)
+                        : '--:--.--'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.timeCol}>
                     <Text
                       style={[
-                        styles.statusBadgeText,
-                        { color: beatPar ? '#FBBF24' : '#34D399' },
+                        styles.bestTimeText,
+                        lastTime === undefined && styles.emptyTimeText,
                       ]}
                     >
-                      {beatPar ? '★ Abaixo do Alvo' : '✓ Concluída'}
+                      {lastTime !== undefined
+                        ? formatTimeMs(lastTime)
+                        : '--:--.--'}
                     </Text>
-                  )}
+                    {isCompleted && (
+                      <Text
+                        style={[styles.statusBadgeText, { color: '#34D399' }]}
+                      >
+                        Último tempo
+                      </Text>
+                    )}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
-        </View>
+              );
+            })}
+          </View>
+          </>
+        ) : (
+          <>
+            <Text style={styles.sectionTitle}>MELHORES TEMPOS POR TAMANHO</Text>
+            <View style={styles.recordsList}>
+              {(Object.keys(PROCEDURAL_PRESETS) as ProceduralSize[]).map((key) => {
+                const preset = PROCEDURAL_PRESETS[key];
+                const best = progress.proceduralBestMs[key];
+                const last = progress.proceduralLastMs[key];
+
+                return (
+                  <View key={key} style={styles.recordItem}>
+                    <View
+                      style={[
+                        styles.levelBadge,
+                        {
+                          backgroundColor:
+                            best !== undefined ? preset.accentColor : '#1E293B',
+                        },
+                      ]}
+                    >
+                      <GameIcon name="infinite" size={22} color="#FFFFFF" />
+                    </View>
+
+                    <View style={styles.recordInfoCol}>
+                      <Text style={styles.recordLevelName}>
+                        {SIZE_NAMES[key]} {preset.cols}×{preset.rows}
+                      </Text>
+                      <Text style={styles.recordDifficulty}>
+                        Melhor:{' '}
+                        {best !== undefined ? formatTimeMs(best) : '--:--.--'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.timeCol}>
+                      <Text
+                        style={[
+                          styles.bestTimeText,
+                          last === undefined && styles.emptyTimeText,
+                        ]}
+                      >
+                        {last !== undefined ? formatTimeMs(last) : '--:--.--'}
+                      </Text>
+                      {last !== undefined && (
+                        <Text
+                          style={[styles.statusBadgeText, { color: '#34D399' }]}
+                        >
+                          Último tempo
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </>
+        )}
 
         {/* Gerenciamento de Dados Salvos */}
         <View style={styles.resetZone}>
-          <Text style={styles.resetZoneTitle}>Armazenamento Local</Text>
+          <Text style={styles.resetZoneTitle}>Seu progresso</Text>
           <Text style={styles.resetZoneDesc}>
-            Seu progresso, fases desbloqueadas e melhores tempos são salvos
-            automaticamente e permanecem disponíveis após fechar o aplicativo.
+            Suas fases e seus recordes ficam guardados no celular, mesmo depois
+            de fechar o jogo.
           </Text>
 
           {!confirmingReset ? (
@@ -150,7 +251,7 @@ export default function RecordsScreen() {
               onPress={() => setConfirmingReset(true)}
             >
               <Text style={styles.resetOutlineBtnText}>
-                Redefinir Progresso e Recordes
+                Começar do zero
               </Text>
             </Pressable>
           ) : (
@@ -165,7 +266,7 @@ export default function RecordsScreen() {
                 style={[styles.confirmBtn, styles.dangerBtn]}
                 onPress={handleConfirmReset}
               >
-                <Text style={styles.dangerBtnText}>Confirmar Exclusão</Text>
+                <Text style={styles.dangerBtnText}>Apagar tudo</Text>
               </Pressable>
             </View>
           )}
@@ -176,6 +277,33 @@ export default function RecordsScreen() {
 }
 
 const styles = StyleSheet.create({
+  tabsRow: {
+    marginBottom: 16,
+    flexDirection: 'row',
+    backgroundColor: '#131C2E',
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  tabBtnActive: {
+    backgroundColor: '#0284C7',
+  },
+  tabText: {
+    color: '#94A3B8',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  tabTextActive: {
+    color: '#FFFFFF',
+  },
   safeArea: {
     flex: 1,
     backgroundColor: '#090D16',

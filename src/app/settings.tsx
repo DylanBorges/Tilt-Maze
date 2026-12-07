@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Pressable,
@@ -8,7 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeBack } from '../hooks/useSafeBack';
+import { IconLabel } from '../components/GameIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GamepadBridge, GamepadStatus } from '../components/GamepadBridge';
 import { TiltIndicator } from '../components/TiltIndicator';
 import { useGame } from '../context/GameContext';
 import {
@@ -47,10 +49,15 @@ const DEADZONE_PRESETS = [
 ];
 
 export default function SettingsScreen() {
-  const router = useRouter();
+  const goBack = useSafeBack('/');
   const { settings, updateSettings, calibratePosition, resetCalibration } =
     useGame();
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [gamepad, setGamepad] = useState<GamepadStatus>({
+    connected: false,
+    name: '',
+  });
+  const [stick, setStick] = useState({ x: 0, y: 0 });
 
   const { tiltPreview, isSensorAvailable, getCurrentNeutralOffset } =
     useTiltSensor({
@@ -117,9 +124,16 @@ export default function SettingsScreen() {
             styles.backButton,
             pressed && styles.pressed,
           ]}
-          onPress={() => router.back()}
+          onPress={goBack}
         >
-          <Text style={styles.backButtonText}>← Menu</Text>
+          <IconLabel
+            icon="back"
+            label="Menu"
+            color="#E2E8F0"
+            size={14}
+            textStyle={styles.backButtonText}
+            style={{ gap: 6 }}
+          />
         </Pressable>
         <View style={styles.headerTitleCol}>
           <Text style={styles.headerTitle}>Configurações</Text>
@@ -139,33 +153,74 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        {/* 1. Modo de Jogo e Gravidade Vertical */}
+        {/* 1. Como segurar o celular */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>📱 Modo Celular Vertical (Gravidade Real)</Text>
+          <IconLabel
+            icon="phone"
+            label="Como segurar o celular"
+            color="#38BDF8"
+            size={20}
+            textStyle={styles.cardTitle}
+            style={{ justifyContent: 'flex-start' }}
+          />
           <Text style={styles.cardDescription}>
-            O jogo é projetado para ser jogado segurando o aparelho na mão em posição vertical. A gravidade puxa a bolinha constantemente para baixo com alta velocidade, como na vida real. Para fazê-la subir pelo labirinto, basta inclinar o celular para cima / para trás.
+            Segure o celular em pé, na mão. A bolinha sempre cai para baixo.
+            Para fazê-la subir pelo labirinto, incline o aparelho para cima ou
+            para trás.
           </Text>
+        </View>
 
-          <View style={styles.postureCardActive}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ fontSize: 24 }}>📱</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.postureTitle}>Vertical na Mão</Text>
-                <Text style={styles.postureDesc}>
-                  Gravidade natural ativa: cai rápido para baixo; sobe ao inclinar para cima.
-                </Text>
-              </View>
-              <View style={styles.postureBadge}>
-                <Text style={styles.postureBadgeText}>✓ Ativo</Text>
-              </View>
-            </View>
+        {/* Orientação da tela */}
+        <View style={styles.card}>
+          <IconLabel
+            icon="phone"
+            label="Orientação da tela"
+            color="#38BDF8"
+            size={20}
+            textStyle={styles.cardTitle}
+            style={{ justifyContent: 'flex-start' }}
+          />
+          <Text style={styles.cardDescription}>
+            Vertical é o modo normal e a tela não gira. Use Horizontal se for
+            jogar com um controle encaixado no celular.
+          </Text>
+          <View style={styles.presetsRow}>
+            {(['portrait', 'landscape'] as const).map((mode) => {
+              const isSelected = settings.orientationMode === mode;
+              return (
+                <Pressable
+                  key={mode}
+                  style={[
+                    styles.presetChip,
+                    isSelected && styles.presetChipActive,
+                  ]}
+                  onPress={() => updateSettings({ orientationMode: mode })}
+                >
+                  <Text
+                    style={[
+                      styles.presetChipText,
+                      isSelected && styles.presetChipTextActive,
+                    ]}
+                  >
+                    {mode === 'portrait' ? 'Vertical' : 'Horizontal'}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
         {/* 2. Gravidade e Velocidade (Eixo Y e Descida) */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>⚡ Gravidade & Velocidade</Text>
+            <IconLabel
+              icon="speed"
+              label="Gravidade e Velocidade"
+              color="#FBBF24"
+              size={20}
+              textStyle={styles.cardTitle}
+              style={{ justifyContent: 'flex-start' }}
+            />
             <Text style={styles.valBadge}>
               {settings.gameSpeed.toFixed(1)}x
             </Text>
@@ -229,7 +284,9 @@ export default function SettingsScreen() {
                       isSelected && styles.presetChipTextActive,
                     ]}
                   >
-                    {preset.label} ({preset.value.toFixed(1)}x)
+                    {preset.label}
+                    {'\n'}
+                    {preset.value.toFixed(1)}x
                   </Text>
                 </Pressable>
               );
@@ -239,9 +296,9 @@ export default function SettingsScreen() {
           {/* Reforço de descida / eixo Y */}
           <View style={styles.subConfigRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.subConfigTitle}>Reforço de Descida (Eixo Y)</Text>
+              <Text style={styles.subConfigTitle}>Força da descida</Text>
               <Text style={styles.subConfigDesc}>
-                Compensa a inclinação para frente para a bolinha descer mais rápido.
+                Quanto maior, mais rápido a bolinha desce pelo labirinto.
               </Text>
             </View>
             <View style={styles.smallStepControls}>
@@ -267,14 +324,22 @@ export default function SettingsScreen() {
         {/* 3. Tamanho da Zona Neutra (Zona Morta / Deadzone) */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>🎯 Zona Neutra (Zona Morta)</Text>
+            <IconLabel
+              icon="target"
+              label="Zona Neutra"
+              color="#F87171"
+              size={20}
+              textStyle={styles.cardTitle}
+              style={{ justifyContent: 'flex-start' }}
+            />
             <Text style={styles.valBadge}>
               {(settings.deadzone * 100).toFixed(1)}%
             </Text>
           </View>
           <Text style={styles.cardDescription}>
-            O quanto o aparelho pode se mexer sem que a bolinha saia do lugar.
-            Aumente para mãos trêmulas ou diminua para resposta instantânea.
+            É o tamanho do tremor que o jogo ignora: dentro dessa margem, a
+            bolinha não se move. Se suas mãos tremem, aumente para ela ficar
+            parada. Se quiser que ela reaja a qualquer movimento, diminua.
           </Text>
 
           <View style={styles.sliderRow}>
@@ -330,7 +395,9 @@ export default function SettingsScreen() {
                       isSelected && styles.presetChipTextActive,
                     ]}
                   >
-                    {preset.label} ({(preset.value * 100).toFixed(0)}%)
+                    {preset.label}
+                    {'\n'}
+                    {(preset.value * 100).toFixed(0)}%
                   </Text>
                 </Pressable>
               );
@@ -341,13 +408,20 @@ export default function SettingsScreen() {
         {/* 4. Sensibilidade do Movimento */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>🌀 Sensibilidade do Acelerômetro</Text>
+            <IconLabel
+              icon="sensitivity"
+              label="Sensibilidade"
+              color="#A78BFA"
+              size={20}
+              textStyle={styles.cardTitle}
+              style={{ justifyContent: 'flex-start' }}
+            />
             <Text style={styles.valBadge}>
               {settings.sensitivity.toFixed(1)}x
             </Text>
           </View>
           <Text style={styles.cardDescription}>
-            Multiplicador de resposta ao ângulo de rotação do aparelho.
+            Define o quanto a bolinha reage quando você inclina o celular. Quanto maior, menos você precisa inclinar para ela se mover.
           </Text>
 
           <View style={styles.sliderRow}>
@@ -403,7 +477,9 @@ export default function SettingsScreen() {
                       isSelected && styles.presetChipTextActive,
                     ]}
                   >
-                    {preset.label} ({preset.value.toFixed(1)}x)
+                    {preset.label}
+                    {'\n'}
+                    {preset.value.toFixed(1)}x
                   </Text>
                 </Pressable>
               );
@@ -457,9 +533,7 @@ export default function SettingsScreen() {
               ]}
               onPress={handleCalibrateNow}
             >
-              <Text style={styles.primaryCalBtnText}>
-                ⊕ Calibrar Minha Posição Atual
-              </Text>
+              <IconLabel icon="target" label="Calibrar Minha Posição Atual" color="#FFFFFF" size={18} textStyle={styles.primaryCalBtnText} />
             </Pressable>
 
             <Pressable
@@ -474,6 +548,35 @@ export default function SettingsScreen() {
               </Text>
             </Pressable>
           </View>
+        </View>
+
+        {/* Controle físico (gamepad) */}
+        <View style={styles.card}>
+          <IconLabel
+            icon="joystick"
+            label="Controle (gamepad)"
+            color="#34D399"
+            size={20}
+            textStyle={styles.cardTitle}
+            style={{ justifyContent: 'flex-start' }}
+          />
+          <Text style={styles.cardDescription}>
+            Conecte um controle por USB-C ou Bluetooth e aperte qualquer botão.
+            O analógico esquerdo (ou o direcional) move a bolinha e o Start
+            pausa o jogo. Mova o analógico para testar.
+          </Text>
+          <View style={styles.calibrationPreviewBox}>
+            <TiltIndicator tilt={stick} size={86} showCoordinates />
+            <Text style={styles.offsetMetaText}>
+              {gamepad.connected
+                ? 'Conectado: ' + gamepad.name
+                : 'Nenhum controle detectado'}
+            </Text>
+          </View>
+          <GamepadBridge
+            onStatus={setGamepad}
+            onAxes={(x, y) => setStick({ x, y })}
+          />
         </View>
 
         {/* 6. Opções de Controle e Acessibilidade na Tela */}
@@ -733,6 +836,7 @@ const styles = StyleSheet.create({
     borderColor: '#38BDF8',
   },
   presetChipText: {
+    textAlign: 'center',
     color: '#94A3B8',
     fontSize: 11,
     fontWeight: '700',

@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import {
+  computeUpdatedProceduralRecord,
   computeUpdatedProgressOnCompletion,
   DEFAULT_PROGRESS,
   DEFAULT_SETTINGS,
@@ -33,6 +34,10 @@ interface GameContextValue {
   isLoaded: boolean;
   recordLevelCompletion: (
     levelId: number,
+    elapsedMs: number
+  ) => Promise<LevelCompletionReport>;
+  recordProceduralCompletion: (
+    sizeKey: string,
     elapsedMs: number
   ) => Promise<LevelCompletionReport>;
   updateSettings: (partial: Partial<GameSettings>) => Promise<void>;
@@ -95,6 +100,31 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const recordProceduralCompletion = useCallback(
+    async (
+      sizeKey: string,
+      elapsedMs: number
+    ): Promise<LevelCompletionReport> => {
+      let report: LevelCompletionReport = {
+        isNewRecord: true,
+        bestTimeMs: elapsedMs,
+      };
+
+      setProgress((prev) => {
+        const result = computeUpdatedProceduralRecord(prev, sizeKey, elapsedMs);
+        report = {
+          isNewRecord: result.isNewRecord,
+          bestTimeMs: result.bestTimeMs,
+        };
+        savePlayerProgress(result.nextProgress);
+        return result.nextProgress;
+      });
+
+      return report;
+    },
+    []
+  );
+
   const updateSettings = useCallback(
     async (partial: Partial<GameSettings>) => {
       setSettings((prev) => {
@@ -121,6 +151,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const fresh: PlayerProgress = {
       completedLevels: [],
       bestTimesMs: {},
+      lastTimesMs: {},
+      proceduralBestMs: {},
+      proceduralLastMs: {},
       highestUnlockedLevel: 1,
     };
     setProgress(fresh);
@@ -133,6 +166,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       settings,
       isLoaded,
       recordLevelCompletion,
+      recordProceduralCompletion,
       updateSettings,
       calibratePosition,
       resetCalibration,
@@ -143,6 +177,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       settings,
       isLoaded,
       recordLevelCompletion,
+      recordProceduralCompletion,
       updateSettings,
       calibratePosition,
       resetCalibration,

@@ -9,12 +9,17 @@ import {
 } from '../sensors/sensorMath';
 import { GameSettings, PlayerProgress } from '../types/game';
 
+export const PROCEDURAL_SIZE_KEYS = ['small', 'medium', 'large', 'titan'];
+
 const PROGRESS_STORAGE_KEY = '@tilt_maze:progress_v1';
 const SETTINGS_STORAGE_KEY = '@tilt_maze:settings_v1';
 
 export const DEFAULT_PROGRESS: PlayerProgress = {
   completedLevels: [],
   bestTimesMs: {},
+  lastTimesMs: {},
+  proceduralBestMs: {},
+  proceduralLastMs: {},
   highestUnlockedLevel: 1,
 };
 
@@ -30,6 +35,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showVirtualControls: true,
   invertX: false,
   invertY: false,
+  orientationMode: 'portrait',
 };
 
 /**
@@ -37,7 +43,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
  */
 export function sanitizeProgress(raw: unknown): PlayerProgress {
   if (!raw || typeof raw !== 'object') {
-    return { ...DEFAULT_PROGRESS, bestTimesMs: {} };
+    return {
+      ...DEFAULT_PROGRESS,
+      bestTimesMs: {},
+      lastTimesMs: {},
+      proceduralBestMs: {},
+      proceduralLastMs: {},
+    };
   }
 
   const record = raw as Record<string, unknown>;
@@ -56,23 +68,48 @@ export function sanitizeProgress(raw: unknown): PlayerProgress {
       ).sort((a, b) => a - b)
     : [];
 
-  const bestTimesMs: Record<number, number> = {};
-  if (record.bestTimesMs && typeof record.bestTimesMs === 'object') {
-    for (const [key, value] of Object.entries(
-      record.bestTimesMs as Record<string, unknown>
-    )) {
-      const levelId = Number(key);
-      if (
-        Number.isInteger(levelId) &&
-        validLevelIds.has(levelId) &&
-        typeof value === 'number' &&
-        Number.isFinite(value) &&
-        value > 0
-      ) {
-        bestTimesMs[levelId] = Math.floor(value);
+  const parseTimes = (source: unknown): Record<number, number> => {
+    const result: Record<number, number> = {};
+    if (source && typeof source === 'object') {
+      for (const [key, value] of Object.entries(
+        source as Record<string, unknown>
+      )) {
+        const levelId = Number(key);
+        if (
+          Number.isInteger(levelId) &&
+          validLevelIds.has(levelId) &&
+          typeof value === 'number' &&
+          Number.isFinite(value) &&
+          value > 0
+        ) {
+          result[levelId] = Math.floor(value);
+        }
       }
     }
-  }
+    return result;
+  };
+
+  const parseProceduralTimes = (source: unknown): Record<string, number> => {
+    const result: Record<string, number> = {};
+    if (source && typeof source === 'object') {
+      for (const [key, value] of Object.entries(
+        source as Record<string, unknown>
+      )) {
+        if (
+          PROCEDURAL_SIZE_KEYS.includes(key) &&
+          typeof value === 'number' &&
+          Number.isFinite(value) &&
+          value > 0
+        ) {
+          result[key] = Math.floor(value);
+        }
+      }
+    }
+    return result;
+  };
+
+  const bestTimesMs = parseTimes(record.bestTimesMs);
+  const lastTimesMs = parseTimes(record.lastTimesMs);
 
   const maxCompleted =
     completedLevels.length > 0 ? Math.max(...completedLevels) : 0;
@@ -90,6 +127,9 @@ export function sanitizeProgress(raw: unknown): PlayerProgress {
   return {
     completedLevels,
     bestTimesMs,
+    lastTimesMs,
+    proceduralBestMs: parseProceduralTimes(record.proceduralBestMs),
+    proceduralLastMs: parseProceduralTimes(record.proceduralLastMs),
     highestUnlockedLevel,
   };
 }
@@ -160,6 +200,9 @@ export function sanitizeSettings(raw: unknown): GameSettings {
       ? record.invertX
       : DEFAULT_SETTINGS.invertX;
 
+  const orientationMode: GameSettings['orientationMode'] =
+    record.orientationMode === 'landscape' ? 'landscape' : 'portrait';
+
   const invertY =
     typeof record.invertY === 'boolean'
       ? record.invertY
@@ -177,6 +220,7 @@ export function sanitizeSettings(raw: unknown): GameSettings {
     showVirtualControls,
     invertX,
     invertY,
+    orientationMode,
   };
 }
 
@@ -184,12 +228,24 @@ export async function loadPlayerProgress(): Promise<PlayerProgress> {
   try {
     const rawJson = await AsyncStorage.getItem(PROGRESS_STORAGE_KEY);
     if (!rawJson) {
-      return { ...DEFAULT_PROGRESS, bestTimesMs: {} };
+      return {
+      ...DEFAULT_PROGRESS,
+      bestTimesMs: {},
+      lastTimesMs: {},
+      proceduralBestMs: {},
+      proceduralLastMs: {},
+    };
     }
     const parsed: unknown = JSON.parse(rawJson);
     return sanitizeProgress(parsed);
   } catch {
-    return { ...DEFAULT_PROGRESS, bestTimesMs: {} };
+    return {
+      ...DEFAULT_PROGRESS,
+      bestTimesMs: {},
+      lastTimesMs: {},
+      proceduralBestMs: {},
+      proceduralLastMs: {},
+    };
   }
 }
 
@@ -259,7 +315,35 @@ export function computeUpdatedProgressOnCompletion(
       ...current.bestTimesMs,
       [levelId]: bestTimeMs,
     },
+    lastTimesMs: {
+      ...current.lastTimesMs,
+      [levelId]: safeTime,
+    },
+    proceduralBestMs: current.proceduralBestMs,
+    proceduralLastMs: current.proceduralLastMs,
     highestUnlockedLevel: nextUnlocked,
+  };
+
+  return { nextProgress, isNewRecord, bestTimeMs };
+}
+
+/**
+ * Calcula o novo progresso após concluir um labirinto infinito de um tamanho.
+ */
+export function computeUpdatedProceduralRecord(
+  current: PlayerProgress,
+  sizeKey: string,
+  elapsedMs: number
+): { nextProgress: PlayerProgress; isNewRecord: boolean; bestTimeMs: number } {
+  const safeTime = Math.max(100, Math.floor(elapsedMs));
+  const previousBest = current.proceduralBestMs[sizeKey];
+  const isNewRecord = previousBest === undefined || safeTime < previousBest;
+  const bestTimeMs = isNewRecord ? safeTime : previousBest;
+
+  const nextProgress: PlayerProgress = {
+    ...current,
+    proceduralBestMs: { ...current.proceduralBestMs, [sizeKey]: bestTimeMs },
+    proceduralLastMs: { ...current.proceduralLastMs, [sizeKey]: safeTime },
   };
 
   return { nextProgress, isNewRecord, bestTimeMs };

@@ -57,6 +57,7 @@ export interface BallState {
 }
 
 export type GameStatus =
+  | 'countdown'
   | 'playing'
   | 'paused'
   | 'completed';
@@ -96,6 +97,8 @@ export interface GameSettings {
   invertX: boolean;
   /** Inverter eixo vertical se desejado */
   invertY: boolean;
+  /** Orientação da tela: vertical (padrão) ou horizontal (para uso com controle) */
+  orientationMode: 'portrait' | 'landscape';
 }
 
 export interface PlayerProgress {
@@ -103,6 +106,12 @@ export interface PlayerProgress {
   completedLevels: number[];
   /** Melhor tempo (em milissegundos) registrado por ID de fase */
   bestTimesMs: Record<number, number>;
+  /** Tempo mais recente (em milissegundos) registrado por ID de fase */
+  lastTimesMs: Record<number, number>;
+  /** Melhor tempo (ms) por tamanho de labirinto infinito (small, medium, large, titan) */
+  proceduralBestMs: Record<string, number>;
+  /** Tempo mais recente (ms) por tamanho de labirinto infinito */
+  proceduralLastMs: Record<string, number>;
   /** Maior ID de fase desbloqueada pelo jogador */
   highestUnlockedLevel: number;
 }
