@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 function MenuButton({
@@ -28,10 +28,15 @@ function MenuButton({
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.center}>
+      <ScrollView
+        contentContainerStyle={[styles.center, isLandscape && styles.centerLandscape]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.hero}>
           <View style={styles.logoBadge}>
             <View style={styles.logoOuterRing}>
@@ -43,7 +48,7 @@ export default function HomeScreen() {
           <Text style={styles.subtitle}>Labirinto Controlado por Movimento</Text>
         </View>
 
-        <View style={styles.buttons}>
+        <View style={[styles.buttons, isLandscape && styles.buttonsLandscape]}>
           <MenuButton
             primary
             label="JOGAR"
@@ -55,7 +60,7 @@ export default function HomeScreen() {
           />
           <MenuButton label="CRÉDITOS" onPress={() => router.push('/credits')} />
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -63,12 +68,18 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#090D16' },
   center: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingVertical: 16,
     gap: 44,
   },
+  centerLandscape: {
+    flexDirection: 'row',
+    gap: 40,
+  },
+  buttonsLandscape: { width: 'auto', flex: 1, maxWidth: 340 },
   hero: { alignItems: 'center' },
   logoBadge: {
     width: 88,

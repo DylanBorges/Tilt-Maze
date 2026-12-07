@@ -124,6 +124,7 @@ export default function SettingsScreen() {
             styles.backButton,
             pressed && styles.pressed,
           ]}
+          hitSlop={14}
           onPress={goBack}
         >
           <IconLabel

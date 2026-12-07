@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeBack } from '../hooks/useSafeBack';
 import { IconLabel } from '../components/GameIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ export default function CreditsScreen() {
       <View style={styles.header}>
         <Pressable
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          hitSlop={14}
           onPress={goBack}
         >
           <IconLabel
@@ -28,7 +29,7 @@ export default function CreditsScreen() {
         </Text>
       </View>
 
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.body}>
         <Text style={styles.title}>TILT MAZE</Text>
         <Text style={styles.line}>Labirinto Controlado por Movimento</Text>
         <View style={styles.card}>
@@ -39,7 +40,7 @@ export default function CreditsScreen() {
           <Text style={[styles.label, styles.labelGap]}>Feito com</Text>
           <Text style={styles.value}>Expo · React Native</Text>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
   },
-  body: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  body: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   title: { color: '#F8FAFC', fontSize: 30, fontWeight: '900', letterSpacing: 2 },
   line: { color: '#94A3B8', fontSize: 14, marginTop: 6, marginBottom: 28 },
   card: {

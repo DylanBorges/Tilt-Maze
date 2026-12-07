@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeBack } from '../hooks/useSafeBack';
 import { GameIcon, IconLabel } from '../components/GameIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ export default function NewGameScreen() {
       <View style={styles.header}>
         <Pressable
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          hitSlop={14}
           onPress={goBack}
         >
           <IconLabel
@@ -35,7 +36,7 @@ export default function NewGameScreen() {
         </Text>
       </View>
 
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statValue}>
@@ -86,7 +87,7 @@ export default function NewGameScreen() {
           </View>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

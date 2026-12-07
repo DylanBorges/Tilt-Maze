@@ -47,6 +47,7 @@ export default function ProceduralMazeScreen() {
             styles.backButton,
             pressed && styles.pressed,
           ]}
+          hitSlop={14}
           onPress={goBack}
         >
           <IconLabel

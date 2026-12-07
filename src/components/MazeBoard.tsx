@@ -148,8 +148,9 @@ export function MazeBoard({
   const boardHeight = level.rows * cellSize;
 
   // Viewport visível da arena
-  const viewportWidth = useCamera ? maxWidth : boardWidth;
-  const viewportHeight = useCamera ? maxHeight : boardHeight;
+  // Com câmera, a janela nunca passa do tamanho do próprio labirinto (evita sobra vazia em telas largas).
+  const viewportWidth = useCamera ? Math.min(maxWidth, boardWidth) : boardWidth;
+  const viewportHeight = useCamera ? Math.min(maxHeight, boardHeight) : boardHeight;
 
   // Cálculo da Câmera Virtual: centraliza a bolinha e trava nas bordas do labirinto
   const ballPixelX = ball.x * cellSize;

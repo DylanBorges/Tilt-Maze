@@ -46,6 +46,7 @@ export default function RecordsScreen() {
             styles.backButton,
             pressed && styles.pressed,
           ]}
+          hitSlop={14}
           onPress={goBack}
         >
           <IconLabel

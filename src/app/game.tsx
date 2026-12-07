@@ -300,7 +300,34 @@ function GameSession({
     <SafeAreaView style={styles.safeArea}>
       {/* Barra Superior (HUD) */}
       <View style={styles.topHud}>
-        <View style={styles.hudSide} />
+        <View style={styles.hudSide}>
+          {isLandscape && (
+            <View style={styles.landscapeLeft}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.quickBtn,
+                    joystickActive ? styles.quickBtnActive : styles.quickBtnInactive,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={toggleJoystick}
+                  accessibilityLabel="Alternar Joystick Flutuante"
+                >
+                  <IconLabel
+                    icon="joystick"
+                    label={joystickActive ? 'Joystick: ON' : 'Joystick: OFF'}
+                    color={joystickActive ? '#38BDF8' : '#94A3B8'}
+                    size={16}
+                    style={{ gap: 6 }}
+                    textStyle={[
+                      styles.quickBtnText,
+                      joystickActive ? styles.quickBtnTextActive : styles.quickBtnTextInactive,
+                    ]}
+                  />
+                </Pressable>
+
+            </View>
+          )}
+        </View>
 
         <View style={styles.timerBox}>
           <Text style={styles.timerLabel}>TEMPO</Text>
@@ -329,43 +356,43 @@ function GameSession({
         </View>
       </View>
 
-      {/* Barra Secundária de Status e Ações Rápidas */}
-      <View style={styles.subStatusBar}>
-        <View style={styles.statusPillsRow}>
-          {hazardHits > 0 && (
-            <View style={[styles.statusPill, styles.hazardPill]}>
-              <Text style={styles.hazardPillText}>
-                Armadilhas: {hazardHits}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.quickActionRow}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.quickBtn,
-              joystickActive ? styles.quickBtnActive : styles.quickBtnInactive,
-              pressed && styles.pressed,
-            ]}
-            onPress={toggleJoystick}
-            accessibilityLabel="Alternar Joystick Flutuante"
-          >
-            <IconLabel
-              icon="joystick"
-              label={joystickActive ? 'Joystick: ON' : 'Joystick: OFF'}
-              color={joystickActive ? '#38BDF8' : '#94A3B8'}
-              size={16}
-              style={{ gap: 6 }}
-              textStyle={[
-                styles.quickBtnText,
-                joystickActive ? styles.quickBtnTextActive : styles.quickBtnTextInactive,
+      {!isLandscape && (
+        <View style={styles.subStatusBar}>
+          <View style={styles.statusPillsRow}>
+            {hazardHits > 0 && (
+              <View style={[styles.statusPill, styles.hazardPill]}>
+                <Text style={styles.hazardPillText}>
+                  Armadilhas: {hazardHits}
+                </Text>
+              </View>
+            )}
+          </View>
+          <View style={styles.quickActionRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.quickBtn,
+                joystickActive ? styles.quickBtnActive : styles.quickBtnInactive,
+                pressed && styles.pressed,
               ]}
-            />
-          </Pressable>
+              onPress={toggleJoystick}
+              accessibilityLabel="Alternar Joystick Flutuante"
+            >
+              <IconLabel
+                icon="joystick"
+                label={joystickActive ? 'Joystick: ON' : 'Joystick: OFF'}
+                color={joystickActive ? '#38BDF8' : '#94A3B8'}
+                size={16}
+                style={{ gap: 6 }}
+                textStyle={[
+                  styles.quickBtnText,
+                  joystickActive ? styles.quickBtnTextActive : styles.quickBtnTextInactive,
+                ]}
+              />
+            </Pressable>
 
+          </View>
         </View>
-      </View>
+      )}
 
       {hazardFlash && (
         <View style={styles.hazardBannerAlert}>
@@ -663,6 +690,11 @@ const styles = StyleSheet.create({
   },
   hudSide: {
     flex: 1,
+  },
+  landscapeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   levelTag: {
     color: '#38BDF8',

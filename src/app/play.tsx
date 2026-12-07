@@ -31,6 +31,7 @@ export default function PlayScreen() {
       <View style={styles.header}>
         <Pressable
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          hitSlop={14}
           onPress={goBack}
         >
           <IconLabel
