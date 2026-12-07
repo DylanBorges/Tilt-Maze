@@ -49,7 +49,7 @@ const DEADZONE_PRESETS = [
 ];
 
 export default function SettingsScreen() {
-  const goBack = useSafeBack('/');
+  const goBack = useSafeBack('/', true);
   const { settings, updateSettings, calibratePosition, resetCalibration } =
     useGame();
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);

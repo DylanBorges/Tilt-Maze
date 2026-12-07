@@ -146,7 +146,7 @@ export default function LanRace() {
     leaveRoomRef.current = () => { if (!busy) return false; leaveRoom(); return true; };
   });
   return <ScrollView style={styles.page} contentContainerStyle={styles.content} onLayout={e=>setWidth(e.nativeEvent.layout.width-40)}>
-    <Text style={styles.title}>Corrida no Wi-Fi</Text>
+    <Text style={styles.title}>Corrida entre Amigos</Text>
     <Text style={styles.text}>{message}</Text>
     {!busy && <>
       <TextInput style={styles.input} accessibilityLabel="Endereço da sala" placeholder="Ex.: 192.168.1.10" placeholderTextColor="#94A3B8" value={address} onChangeText={setAddress} keyboardType="decimal-pad" autoCapitalize="none" />
@@ -174,7 +174,7 @@ export default function LanRace() {
       <MazeBoard level={level} ball={frame.balls[player]} opponent={frame.balls[1-player]} maxWidth={Math.min(width,600)} maxHeight={420}/>
       {frame.winner===null && !frame.countdown && <VirtualTiltControls onChangeTilt={setManualTilt} isSensorAvailable={isSensorAvailable}/>}
     </>}
-    {busy && roomIp && !level && <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{Share.share({message:'Entre na minha sala do Tilt Maze (Corrida no Wi-Fi). Conecte no mesmo Wi-Fi e digite este endereço: '+roomIp});}}><Text style={styles.label}>Compartilhar endereço</Text></Pressable>}
+    {busy && roomIp && !level && <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{Share.share({message:'Entre na minha sala do Tilt Maze (Corrida entre Amigos). Conecte no mesmo Wi-Fi e digite este endereço: '+roomIp});}}><Text style={styles.label}>Compartilhar endereço</Text></Pressable>}
     {busy && <Pressable accessibilityRole="button" style={styles.button} onPress={leaveRoom}><Text style={styles.label}>Sair da sala</Text></Pressable>}
     <View style={styles.spacer} />
     <Pressable accessibilityRole="button" style={styles.button} onPress={()=>{stop();router.dismissTo('/play');}}><Text style={styles.label}>Voltar ao menu</Text></Pressable>
@@ -182,7 +182,7 @@ export default function LanRace() {
 }
 const styles=StyleSheet.create({
   page:{flex:1,backgroundColor:'#090D16'},
-  content:{flexGrow:1,padding:20,paddingTop:48,gap:16,alignItems:'stretch'},
+  content:{flexGrow:1,padding:20,paddingTop:48,paddingBottom:56,gap:16,alignItems:'stretch'},
   spacer:{flexGrow:1},
   title:{color:'#F8FAFC',fontSize:22,fontWeight:'800'},
   text:{color:'#CBD5E1',fontSize:16,lineHeight:24},
