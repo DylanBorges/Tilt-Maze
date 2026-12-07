@@ -11,10 +11,10 @@ import {
   Vector2D,
 } from '../types/game';
 
-export const DEFAULT_BALL_RADIUS = 0.31;
+export const DEFAULT_BALL_RADIUS = 0.22;
 const ACCELERATION_SCALE = 24.0;
 const DAMPING_FACTOR = 3.8;
-const MAX_SPEED = 8.5;
+const MAX_SPEED = 5.5;
 const WALL_RESTITUTION = 0.12;
 const SUB_STEPS = 3;
 const HAZARD_TRIGGER_DIST = 0.37;
@@ -182,9 +182,10 @@ export function stepBallPhysics(
   currentBall: BallState,
   level: LevelDefinition,
   tilt: Vector2D,
-  dtSeconds: number
+  dtSeconds: number,
+  speedMultiplier: number = 1
 ): StepSimulationResult {
-  const clampedDt = clamp(dtSeconds, 0, 0.05);
+  const clampedDt = clamp(dtSeconds * speedMultiplier, 0, 0.05);
   if (clampedDt <= 0) {
     return {
       ball: { ...currentBall },
@@ -223,6 +224,9 @@ export function stepBallPhysics(
       hitWall = true;
     }
 
+    if (level.obstacles?.some(o => Math.hypot(nextBall.x-o.x,nextBall.y-o.y) < o.radius + nextBall.radius * 0.35)) {
+      return {ball:createInitialBallState(level), hitWall:false, hitHazard:true, reachedGoal:false};
+    }
     const goalHit = checkCellTrigger(
       nextBall,
       level,

@@ -27,7 +27,7 @@ export const PROCEDURAL_PRESETS: Record<ProceduralSize, ProceduralConfig> = {
     rows: 11,
     cols: 11,
     difficulty: 'Fácil',
-    hazardRate: 0.25,
+    hazardRate: 0.4,
     accentColor: '#10B981',
   },
   medium: {
@@ -35,7 +35,7 @@ export const PROCEDURAL_PRESETS: Record<ProceduralSize, ProceduralConfig> = {
     rows: 17,
     cols: 17,
     difficulty: 'Médio',
-    hazardRate: 0.35,
+    hazardRate: 0.5,
     accentColor: '#3B82F6',
   },
   large: {
@@ -43,7 +43,7 @@ export const PROCEDURAL_PRESETS: Record<ProceduralSize, ProceduralConfig> = {
     rows: 25,
     cols: 25,
     difficulty: 'Difícil',
-    hazardRate: 0.45,
+    hazardRate: 0.6,
     accentColor: '#F59E0B',
   },
   titan: {
@@ -51,7 +51,7 @@ export const PROCEDURAL_PRESETS: Record<ProceduralSize, ProceduralConfig> = {
     rows: 33,
     cols: 33,
     difficulty: 'Especialista',
-    hazardRate: 0.55,
+    hazardRate: 0.7,
     accentColor: '#8B5CF6',
   },
 };
@@ -191,12 +191,28 @@ export function generateProceduralMaze(
 
   // Embaralha e preenche com armadilhas segundo a taxa configurada
   const shuffledDeadEnds = [...eligibleDeadEnds].sort(() => random() - 0.5);
-  const targetHazardCount = Math.floor(
-    shuffledDeadEnds.length * preset.hazardRate
+  const targetHazardCount = Math.min(
+    shuffledDeadEnds.length,
+    Math.max(1, Math.floor(shuffledDeadEnds.length * preset.hazardRate))
   );
+
+  // Garante um buraco próximo ao meio do percurso, priorizando becos sem saída
+  // para preservar ao menos um caminho seguro até a chegada.
+  const midpoint = maxDist / 2;
+  const middleDeadEnd = [...shuffledDeadEnds].sort(
+    (a, b) =>
+      Math.abs(distances[a.row][a.col] - midpoint) -
+      Math.abs(distances[b.row][b.col] - midpoint)
+  )[0];
+  if (middleDeadEnd && targetHazardCount > 0) {
+    grid[middleDeadEnd.row][middleDeadEnd.col] = CELL_HAZARD;
+  }
 
   for (let i = 0; i < targetHazardCount; i++) {
     const pt = shuffledDeadEnds[i];
+    if (middleDeadEnd && pt.row === middleDeadEnd.row && pt.col === middleDeadEnd.col) {
+      continue;
+    }
     grid[pt.row][pt.col] = CELL_HAZARD;
   }
 

@@ -12,6 +12,9 @@ export const MAX_SENSITIVITY = 2.5;
 export const MIN_GRAVITY_MULTIPLIER = 0.5;
 export const MAX_GRAVITY_MULTIPLIER = 2.5;
 export const DEFAULT_GRAVITY_MULTIPLIER = 1.25;
+export const MIN_GAME_SPEED = 0.5;
+export const MAX_GAME_SPEED = 2.0;
+export const DEFAULT_GAME_SPEED = 1.0;
 
 export const MIN_DOWNWARD_BOOST = 1.0;
 export const MAX_DOWNWARD_BOOST = 1.8;
@@ -46,6 +49,14 @@ export function clampGravityMultiplier(value: number): number {
   return Math.max(
     MIN_GRAVITY_MULTIPLIER,
     Math.min(MAX_GRAVITY_MULTIPLIER, Math.round(value * 10) / 10)
+  );
+}
+
+export function clampGameSpeed(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_GAME_SPEED;
+  return Math.max(
+    MIN_GAME_SPEED,
+    Math.min(MAX_GAME_SPEED, Math.round(value * 10) / 10)
   );
 }
 

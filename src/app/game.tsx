@@ -31,6 +31,7 @@ import {
   PROCEDURAL_PRESETS,
   ProceduralSize,
 } from '../game/mazeGenerator';
+import { withObstacles } from '../game/obstacles';
 import { getLevelById, LEVELS } from '../levels/levelsData';
 import { useTiltSensor } from '../sensors/useTiltSensor';
 import { BallState, GameStatus, LevelDefinition } from '../types/game';
@@ -60,7 +61,7 @@ export default function GameScreen() {
     return getLevelById(Number.isFinite(parsedId) ? parsedId : 1) ?? LEVELS[0];
   }, [params.levelId, params.procedural, params.seed]);
 
-  return <GameSession key={`${level.id}-${params.seed ?? 'std'}`} level={level} />;
+  return <GameSession key={`${level.id}-${params.seed ?? 'std'}`} level={withObstacles(level)} />;
 }
 
 function GameSession({ level }: { level: LevelDefinition }) {
@@ -126,7 +127,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
     setManualTilt,
     getCurrentNeutralOffset,
   } = useTiltSensor({
-    enabled: status === 'playing',
+    enabled: status === 'playing' || status === 'paused',
     settings,
     onBackground: handleAppBackground,
   });
@@ -170,7 +171,8 @@ function GameSession({ level }: { level: LevelDefinition }) {
         ballRef.current,
         level,
         tiltRef.current,
-        deltaMs / 1000
+        deltaMs / 1000,
+        settings.gameSpeed
       );
 
       ballRef.current = stepResult.ball;
@@ -214,7 +216,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
         clearTimeout(flashTimeout);
       }
     };
-  }, [status, level, tiltRef, recordLevelCompletion]);
+  }, [status, level, tiltRef, recordLevelCompletion, settings.gameSpeed]);
 
   const handleArenaLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -408,7 +410,7 @@ function GameSession({ level }: { level: LevelDefinition }) {
               Fase {level.id}: {level.name}
             </Text>
             <Text style={styles.modalSubText}>
-              Cronômetro e sensores estão suspensos enquanto o jogo está pausado.
+              O cronômetro está suspenso. Recalibre sua posição antes de continuar.
             </Text>
 
             <View style={styles.pauseStatsBox}>
@@ -438,6 +440,18 @@ function GameSession({ level }: { level: LevelDefinition }) {
               >
                 <Text style={styles.modalPrimaryBtnText}>
                   ▶ Retomar Partida
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.modalSecondaryBtn,
+                  pressed && styles.pressed,
+                ]}
+                onPress={handleQuickCalibrate}
+              >
+                <Text style={styles.modalSecondaryBtnText}>
+                  ⊕ Calibrar Posição Atual
                 </Text>
               </Pressable>
 

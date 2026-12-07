@@ -118,6 +118,7 @@ const StaticMazeGrid = memo(function StaticMazeGrid({
 interface MazeBoardProps {
   level: LevelDefinition;
   ball: BallState;
+  opponent?: BallState;
   maxWidth: number;
   maxHeight: number;
   hazardFlash?: boolean;
@@ -128,6 +129,7 @@ const MIN_COMFORTABLE_CELL_SIZE = 34;
 export function MazeBoard({
   level,
   ball,
+  opponent,
   maxWidth,
   maxHeight,
   hazardFlash = false,
@@ -197,7 +199,9 @@ export function MazeBoard({
           }}
         >
           <StaticMazeGrid level={level} cellSize={cellSize} />
+          {level.obstacles?.map((o,i) => <View key={i} pointerEvents="none" style={{position:'absolute',left:(o.x-o.radius)*cellSize,top:(o.y-o.radius)*cellSize,width:o.radius*2*cellSize,height:o.radius*2*cellSize,borderRadius:o.radius*cellSize,backgroundColor:'#090D16',borderWidth:2,borderColor:'#EF4444'}} />) }
 
+          {opponent && <View pointerEvents="none" style={{position:'absolute',left:(opponent.x-opponent.radius)*cellSize,top:(opponent.y-opponent.radius)*cellSize,width:opponent.radius*2*cellSize,height:opponent.radius*2*cellSize,borderRadius:opponent.radius*cellSize,backgroundColor:'#F59E0B',borderColor:'#FFFFFF',borderWidth:2}} />}
           {/* Bolinha controlada pelo jogador */}
           <View
             pointerEvents="none"

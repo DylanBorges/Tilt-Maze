@@ -8,7 +8,10 @@
     "scheme": "tiltmaze",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Conectar dois jogadores no mesmo Wi-Fi para uma corrida local."
+      }
     },
     "android": {
       "package": "com.tiltmaze.app",

@@ -14,13 +14,13 @@ import { useGame } from '../context/GameContext';
 import {
   clampDeadzone,
   clampDownwardBoost,
-  clampGravityMultiplier,
+  clampGameSpeed,
   clampSensitivity,
   MAX_DEADZONE,
-  MAX_GRAVITY_MULTIPLIER,
+  MAX_GAME_SPEED,
   MAX_SENSITIVITY,
   MIN_DEADZONE,
-  MIN_GRAVITY_MULTIPLIER,
+  MIN_GAME_SPEED,
   MIN_SENSITIVITY,
 } from '../sensors/sensorMath';
 import { useTiltSensor } from '../sensors/useTiltSensor';
@@ -32,11 +32,11 @@ const SENSITIVITY_PRESETS = [
   { label: 'Alta', value: 1.8 },
 ];
 
-const GRAVITY_PRESETS = [
-  { label: 'Lenta', value: 0.8 },
-  { label: 'Padrão', value: 1.2 },
-  { label: 'Rápida', value: 1.6 },
-  { label: 'Máxima', value: 2.2 },
+const SPEED_PRESETS = [
+  { label: 'Lenta', value: 0.5 },
+  { label: 'Padrão', value: 1.0 },
+  { label: 'Rápida', value: 1.5 },
+  { label: 'Máxima', value: 2.0 },
 ];
 
 const DEADZONE_PRESETS = [
@@ -70,9 +70,9 @@ export default function SettingsScreen() {
     updateSettings({ sensitivity: next });
   };
 
-  const handleAdjustGravity = (delta: number) => {
-    const next = clampGravityMultiplier(settings.gravityMultiplier + delta);
-    updateSettings({ gravityMultiplier: next });
+  const handleAdjustGameSpeed = (delta: number) => {
+    const next = clampGameSpeed(settings.gameSpeed + delta);
+    updateSettings({ gameSpeed: next });
   };
 
   const handleAdjustDownwardBoost = (delta: number) => {
@@ -102,9 +102,9 @@ export default function SettingsScreen() {
     (settings.sensitivity - MIN_SENSITIVITY) /
     (MAX_SENSITIVITY - MIN_SENSITIVITY);
 
-  const gravRatio =
-    (settings.gravityMultiplier - MIN_GRAVITY_MULTIPLIER) /
-    (MAX_GRAVITY_MULTIPLIER - MIN_GRAVITY_MULTIPLIER);
+  const speedRatio =
+    (settings.gameSpeed - MIN_GAME_SPEED) /
+    (MAX_GAME_SPEED - MIN_GAME_SPEED);
 
   const deadRatio =
     (settings.deadzone - MIN_DEADZONE) / (MAX_DEADZONE - MIN_DEADZONE);
@@ -167,12 +167,11 @@ export default function SettingsScreen() {
           <View style={styles.cardHeaderRow}>
             <Text style={styles.cardTitle}>⚡ Gravidade & Velocidade</Text>
             <Text style={styles.valBadge}>
-              {settings.gravityMultiplier.toFixed(1)}x
+              {settings.gameSpeed.toFixed(1)}x
             </Text>
           </View>
           <Text style={styles.cardDescription}>
-            Define a intensidade da força gravitacional sobre a bolinha ao
-            inclinar o aparelho.
+            Ajuste a velocidade da partida sem alterar o cronômetro: de 0,5× a 2×.
           </Text>
 
           <View style={styles.sliderRow}>
@@ -181,7 +180,7 @@ export default function SettingsScreen() {
                 styles.stepBtn,
                 pressed && styles.pressed,
               ]}
-              onPress={() => handleAdjustGravity(-0.1)}
+              onPress={() => handleAdjustGameSpeed(-0.1)}
             >
               <Text style={styles.stepBtnText}>−</Text>
             </Pressable>
@@ -191,7 +190,7 @@ export default function SettingsScreen() {
                 style={[
                   styles.barFill,
                   {
-                    width: `${Math.max(4, Math.min(100, gravRatio * 100))}%`,
+                    width: `${Math.max(4, Math.min(100, speedRatio * 100))}%`,
                     backgroundColor: '#10B981',
                   },
                 ]}
@@ -203,16 +202,16 @@ export default function SettingsScreen() {
                 styles.stepBtn,
                 pressed && styles.pressed,
               ]}
-              onPress={() => handleAdjustGravity(0.1)}
+              onPress={() => handleAdjustGameSpeed(0.1)}
             >
               <Text style={styles.stepBtnText}>+</Text>
             </Pressable>
           </View>
 
           <View style={styles.presetsRow}>
-            {GRAVITY_PRESETS.map((preset) => {
+            {SPEED_PRESETS.map((preset) => {
               const isSelected =
-                Math.abs(settings.gravityMultiplier - preset.value) < 0.05;
+                Math.abs(settings.gameSpeed - preset.value) < 0.05;
               return (
                 <Pressable
                   key={preset.label}
@@ -221,7 +220,7 @@ export default function SettingsScreen() {
                     isSelected && styles.presetChipActive,
                   ]}
                   onPress={() =>
-                    updateSettings({ gravityMultiplier: preset.value })
+                    updateSettings({ gameSpeed: preset.value })
                   }
                 >
                   <Text

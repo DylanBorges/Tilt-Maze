@@ -4,6 +4,7 @@ import {
   clampDeadzone,
   clampDownwardBoost,
   clampGravityMultiplier,
+  clampGameSpeed,
   clampSensitivity,
 } from '../sensors/sensorMath';
 import { GameSettings, PlayerProgress } from '../types/game';
@@ -20,6 +21,7 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
 export const DEFAULT_SETTINGS: GameSettings = {
   sensitivity: 1.0,
   gravityMultiplier: 1.25,
+  gameSpeed: 1.0,
   downwardBoost: 1.2,
   deadzone: 0.035,
   postureMode: 'handheld',
@@ -114,6 +116,11 @@ export function sanitizeSettings(raw: unknown): GameSettings {
       ? clampGravityMultiplier(record.gravityMultiplier)
       : DEFAULT_SETTINGS.gravityMultiplier;
 
+  const gameSpeed =
+    typeof record.gameSpeed === 'number'
+      ? clampGameSpeed(record.gameSpeed)
+      : DEFAULT_SETTINGS.gameSpeed;
+
   const downwardBoost =
     typeof record.downwardBoost === 'number'
       ? clampDownwardBoost(record.downwardBoost)
@@ -161,6 +168,7 @@ export function sanitizeSettings(raw: unknown): GameSettings {
   return {
     sensitivity,
     gravityMultiplier,
+    gameSpeed,
     downwardBoost,
     deadzone,
     postureMode,

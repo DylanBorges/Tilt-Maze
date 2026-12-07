@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus, Platform } from 'react-native';
 import { CalibrationOffset, GameSettings, Vector2D } from '../types/game';
 import {
+  HANDHELD_PITCH_UP_THRESHOLD,
   mapRawAccelerometerToScreenAxes,
   processTiltInput,
 } from './sensorMath';
@@ -101,7 +102,9 @@ export function useTiltSensor({
   const getCurrentNeutralOffset = useCallback((): CalibrationOffset => {
     return {
       x: Number(smoothedSensorRef.current.x.toFixed(4)),
-      y: Number(smoothedSensorRef.current.y.toFixed(4)),
+      y: Number(
+        (smoothedSensorRef.current.y - HANDHELD_PITCH_UP_THRESHOLD).toFixed(4)
+      ),
     };
   }, []);
 

@@ -63,6 +63,13 @@ export default function MainMenuScreen() {
           </View>
         </View>
 
+        <Pressable style={styles.navCard} onPress={() => router.push('/multiplayer')}>
+          <View style={styles.navTextCol}>
+            <Text style={styles.navTitle}>Corrida no Wi-Fi</Text>
+            <Text style={styles.navDesc}>Crie uma sala e desafie outro jogador na mesma rede.</Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
         {/* Botões Principais do Menu */}
         <View style={styles.menuActions}>
           <Pressable

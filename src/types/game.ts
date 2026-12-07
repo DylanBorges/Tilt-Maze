@@ -38,6 +38,7 @@ export interface LevelDefinition {
   rows: number;
   cols: number;
   grid: CellCode[][];
+  obstacles?: { x: number; y: number; radius: number }[];
   parTimeMs: number;
   accentColor: string;
 }
@@ -77,6 +78,8 @@ export interface GameSettings {
   sensitivity: number;
   /** Multiplicador geral de gravidade/aceleração da bolinha (0.5 a 2.5, padrão 1.25) */
   gravityMultiplier: number;
+  /** Multiplicador de velocidade da simulação (0.5 a 2.0, padrão 1.0) */
+  gameSpeed: number;
   /** Reforço de aceleração para baixo / descida no eixo vertical (1.0 a 1.6, padrão 1.2) */
   downwardBoost: number;
   /** Tamanho da zona morta / zona neutra (0.01 a 0.12, padrão 0.035) */

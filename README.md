@@ -87,3 +87,22 @@ npx expo start
 - **Dispositivo físico Android (Recomendado para testar o acelerômetro real)**: Abra o aplicativo **Expo Go** no seu smartphone Android e escaneie o QR Code exibido no terminal.
 - **Emulador Android**: Pressione `a` no terminal (ou execute `npm run android`). Use os controles simulados na tela ou o painel *Virtual Sensors* do Android Studio Emulator.
 - **Navegador Web**: Pressione `w` no terminal (ou execute `npm run web`). Você pode controlar a inclinação pelos botões na tela ou pelas teclas `W, A, S, D` / Setas do teclado.
+
+## Corrida no Wi-Fi
+
+Instale a mesma versão do APK nos dois celulares e conecte ambos à mesma rede Wi-Fi.
+No menu, abra **Corrida no Wi-Fi**. Um jogador toca em **Criar sala** e informa o endereço IP
+exibido ao outro. O segundo digita esse IP e toca em **Entrar na sala**.
+
+A corrida começa após três segundos. Os jogadores partem dos cantos opostos do mapa;
+vence quem chegar primeiro ao ponto inicial do adversário. A bola local é azul e a
+adversária é laranja. Cair em um buraco devolve o jogador ao seu ponto inicial.
+O anfitrião simula ambos os jogadores e decide o resultado; a velocidade da corrida é fixa em 1×.
+
+Mantenha o aplicativo aberto nos dois aparelhos. Sair ou colocar o app em segundo plano
+encerra a sala. Para revanche, crie outra sala. Redes de convidados com isolamento
+entre dispositivos podem impedir a conexão TCP local (porta 43871).
+
+O modo requer o aplicativo nativo recompilado com react-native-tcp-socket; não funciona
+no Expo Go ou navegador. A compilação Android foi verificada, mas uma partida real entre
+dois celulares ainda precisa ser validada em dispositivos.
