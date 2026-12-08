@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   BallState,
   CELL_GOAL,
-  CELL_HAZARD,
   CELL_WALL,
   LevelDefinition,
 } from '../types/game';
@@ -83,22 +82,6 @@ export function MiniMap({ level, ball, maxSize = 76 }: MiniMapProps) {
                 />
               );
             }
-            if (cell === CELL_HAZARD && expanded) {
-              return (
-                <View
-                  key={`mh-${rIdx}-${cIdx}`}
-                  style={[
-                    styles.hazardMarker,
-                    {
-                      left: cIdx * scale,
-                      top: rIdx * scale,
-                      width: scale,
-                      height: scale,
-                    },
-                  ]}
-                />
-              );
-            }
             return null;
           })
         )}
@@ -154,12 +137,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#6EE7B7',
     zIndex: 10,
-  },
-  hazardMarker: {
-    position: 'absolute',
-    backgroundColor: '#EF4444',
-    borderRadius: 2,
-    zIndex: 9,
   },
   playerMarker: {
     position: 'absolute',

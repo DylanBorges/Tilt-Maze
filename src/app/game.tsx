@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import React, {
   useCallback,
   useEffect,
@@ -141,13 +141,18 @@ function GameSession({
     }
   }, []);
 
+  // Só mantém sensor e controle ativos enquanto esta tela está de fato visível
+  const isFocused = useIsFocused();
   const {
     tiltRef,
     tiltPreview,
     isSensorAvailable,
     setManualTilt,
+    captureNeutral,
   } = useTiltSensor({
-    enabled: status === 'playing' || status === 'paused',
+    enabled:
+      isFocused &&
+      (status === 'countdown' || status === 'playing' || status === 'paused'),
     settings,
     onBackground: handleAppBackground,
   });
@@ -176,6 +181,8 @@ function GameSession({
       remaining -= 1;
       if (remaining <= 0) {
         clearInterval(intervalId);
+        // A posição em que o jogador segura o celular vira o ponto neutro da partida
+        captureNeutral();
         statusRef.current = 'playing';
         setStatus('playing');
       } else {
@@ -183,7 +190,7 @@ function GameSession({
       }
     }, 1000);
     return () => clearInterval(intervalId);
-  }, [status]);
+  }, [status, captureNeutral]);
 
   // Ao voltar das configurações, reexibe o menu de pausa
   useFocusEffect(
@@ -666,7 +673,7 @@ function GameSession({
       </Modal>
       {/* Controle físico (gamepad): analógico move a bolinha, Start pausa */}
       <GamepadBridge
-        enabled={status !== 'completed'}
+        enabled={isFocused && status !== 'completed'}
         onAxes={(x, y) => setManualTilt({ x, y })}
         onButton={(name, pressed) => {
           if (name !== 'start' || !pressed) return;

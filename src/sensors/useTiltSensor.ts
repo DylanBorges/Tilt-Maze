@@ -31,6 +31,8 @@ export interface UseTiltSensorResult {
   setManualTilt: (vector: Vector2D) => void;
   /** Retorna a leitura suavizada atual do sensor para salvar como nova posição neutra (calibração) */
   getCurrentNeutralOffset: () => CalibrationOffset;
+  /** Assume a posição atual do aparelho como neutra só para esta partida (sem mexer nas configurações salvas) */
+  captureNeutral: () => void;
 }
 
 export function useTiltSensor({
@@ -57,6 +59,7 @@ export function useTiltSensor({
   const manualTiltRef = useRef<Vector2D>({ x: 0, y: 0 });
   const combinedTiltRef = useRef<Vector2D>({ x: 0, y: 0 });
   const lastPreviewUpdateRef = useRef<number>(0);
+  const autoNeutralRef = useRef<CalibrationOffset | null>(null);
   const orientationRef = useRef<ScreenOrientation.Orientation>(
     ScreenOrientation.Orientation.PORTRAIT_UP
   );
@@ -128,6 +131,13 @@ export function useTiltSensor({
       y: Number(
         (smoothedSensorRef.current.y - HANDHELD_PITCH_UP_THRESHOLD).toFixed(4)
       ),
+    };
+  }, []);
+
+  const captureNeutral = useCallback(() => {
+    autoNeutralRef.current = {
+      x: smoothedSensorRef.current.x,
+      y: smoothedSensorRef.current.y - HANDHELD_PITCH_UP_THRESHOLD,
     };
   }, []);
 
@@ -237,11 +247,11 @@ export function useTiltSensor({
           const orientation = orientationRef.current;
           let raw = { x: data.x, y: data.y };
           if (orientation === ScreenOrientation.Orientation.LANDSCAPE_LEFT) {
-            raw = { x: -data.y, y: data.x };
+            raw = { x: data.y, y: -data.x };
           } else if (
             orientation === ScreenOrientation.Orientation.LANDSCAPE_RIGHT
           ) {
-            raw = { x: data.y, y: -data.x };
+            raw = { x: -data.y, y: data.x };
           }
           const mapped = mapRawAccelerometerToScreenAxes(
             raw,
@@ -249,10 +259,15 @@ export function useTiltSensor({
             currentSettings.invertY
           );
 
+          // Se a posição neutra da partida já foi capturada, ela substitui a calibração salva
+          const effectiveSettings = autoNeutralRef.current
+            ? { ...currentSettings, calibration: autoNeutralRef.current }
+            : currentSettings;
+
           const { smoothed, tilt } = processTiltInput(
             mapped,
             smoothedSensorRef.current,
-            currentSettings
+            effectiveSettings
           );
 
           smoothedSensorRef.current = smoothed;
@@ -284,5 +299,6 @@ export function useTiltSensor({
     isSensorAvailable,
     setManualTilt,
     getCurrentNeutralOffset,
+    captureNeutral,
   };
 }

@@ -46,7 +46,10 @@ export default function LanRace() {
   const remoteTilt = useRef<Vector2D>({x:0,y:0});
   const lastInput = useRef(0);
   const closed = useRef(false);
-  const { tiltRef, setManualTilt, isSensorAvailable } = useTiltSensor({enabled:!!level,settings});
+  const { tiltRef, setManualTilt, isSensorAvailable, captureNeutral } = useTiltSensor({enabled:!!level,settings});
+  const raceCountdown = frame?.countdown ?? 0;
+  // Durante a contagem, a posição atual do aparelho vira o ponto neutro da corrida
+  useEffect(() => { if (raceCountdown > 0) captureNeutral(); }, [raceCountdown, captureNeutral]);
   const leaveRoomRef = useRef<() => boolean>(() => false);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => leaveRoomRef.current());
@@ -113,7 +116,7 @@ export default function LanRace() {
           if(data.type==='rematch') wants[1]=true;
         });
         send(s,{type:'map',seed,size});
-        setLevel(map); setMessage('Você é azul; o adversário é laranja. Alcance a extremidade oposta.');
+        setLevel(map); setMessage('Você começa no lado azul. Alcance o círculo verde.');
         let balls=[createInitialBallState(map),createInitialBallState(reverse)];
         let winner: number|null=null;
         let start=Date.now()+3000;

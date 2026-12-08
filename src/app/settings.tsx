@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Pressable,
@@ -50,6 +51,7 @@ const DEADZONE_PRESETS = [
 
 export default function SettingsScreen() {
   const goBack = useSafeBack('/', true);
+  const isFocused = useIsFocused();
   const { settings, updateSettings, calibratePosition, resetCalibration } =
     useGame();
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
@@ -575,6 +577,7 @@ export default function SettingsScreen() {
             </Text>
           </View>
           <GamepadBridge
+            enabled={isFocused}
             onStatus={setGamepad}
             onAxes={(x, y) => setStick({ x, y })}
           />
