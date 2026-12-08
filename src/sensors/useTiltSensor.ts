@@ -1,4 +1,5 @@
 import { Accelerometer } from 'expo-sensors';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus, Platform } from 'react-native';
 import { CalibrationOffset, GameSettings, Vector2D } from '../types/game';
@@ -56,6 +57,28 @@ export function useTiltSensor({
   const manualTiltRef = useRef<Vector2D>({ x: 0, y: 0 });
   const combinedTiltRef = useRef<Vector2D>({ x: 0, y: 0 });
   const lastPreviewUpdateRef = useRef<number>(0);
+  const orientationRef = useRef<ScreenOrientation.Orientation>(
+    ScreenOrientation.Orientation.PORTRAIT_UP
+  );
+
+  // Acompanha a rotação da tela: o acelerômetro sempre mede nos eixos do aparelho,
+  // então no modo horizontal é preciso girar os eixos para o plano da tela.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let mounted = true;
+    ScreenOrientation.getOrientationAsync()
+      .then((o) => {
+        if (mounted) orientationRef.current = o;
+      })
+      .catch(() => {});
+    const sub = ScreenOrientation.addOrientationChangeListener((e) => {
+      orientationRef.current = e.orientationInfo.orientation;
+    });
+    return () => {
+      mounted = false;
+      ScreenOrientation.removeOrientationChangeListener(sub);
+    };
+  }, []);
 
   const updateCombinedTilt = useCallback(() => {
     const sx = sensorTiltRef.current.x;
@@ -210,8 +233,18 @@ export function useTiltSensor({
         sensorSub = Accelerometer.addListener((data) => {
           if (!isMounted) return;
           const currentSettings = settingsRef.current;
+          // Gira os eixos do sensor conforme a orientação atual da tela
+          const orientation = orientationRef.current;
+          let raw = { x: data.x, y: data.y };
+          if (orientation === ScreenOrientation.Orientation.LANDSCAPE_LEFT) {
+            raw = { x: -data.y, y: data.x };
+          } else if (
+            orientation === ScreenOrientation.Orientation.LANDSCAPE_RIGHT
+          ) {
+            raw = { x: data.y, y: -data.x };
+          }
           const mapped = mapRawAccelerometerToScreenAxes(
-            data,
+            raw,
             currentSettings.invertX,
             currentSettings.invertY
           );

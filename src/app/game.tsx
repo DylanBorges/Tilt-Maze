@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -456,7 +457,11 @@ function GameSession({
         onRequestClose={() => setStatus('playing')}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <ScrollView
+            style={[styles.modalScroll, { maxHeight: windowHeight - 32 }]}
+            contentContainerStyle={styles.modalCard}
+            showsVerticalScrollIndicator={false}
+          >
             <Text style={styles.modalBadge}>JOGO PAUSADO</Text>
             <Text style={styles.modalTitle}>
               {isProcedural
@@ -543,7 +548,7 @@ function GameSession({
                 <IconLabel icon="back" label="Voltar ao Menu Principal" color="#94A3B8" size={16} textStyle={styles.modalGhostBtnText} />
               </Pressable>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
 
@@ -555,7 +560,11 @@ function GameSession({
         onRequestClose={() => router.dismissTo('/')}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <ScrollView
+            style={[styles.modalScroll, { maxHeight: windowHeight - 32 }]}
+            contentContainerStyle={styles.modalCard}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.trophyBadge}>
               <GameIcon name="star" size={30} color="#34D399" />
             </View>
@@ -652,7 +661,7 @@ function GameSession({
                 <IconLabel icon="back" label="Menu Principal" color="#94A3B8" size={16} textStyle={styles.modalGhostBtnText} />
               </Pressable>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
       {/* Controle físico (gamepad): analógico move a bolinha, Start pausa */}
@@ -899,9 +908,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 22,
   },
-  modalCard: {
+  modalScroll: {
     width: '100%',
     maxWidth: 380,
+    flexGrow: 0,
+  },
+  modalCard: {
+    width: '100%',
     backgroundColor: '#131C2E',
     borderRadius: 20,
     padding: 22,
