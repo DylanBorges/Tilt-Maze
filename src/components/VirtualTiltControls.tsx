@@ -37,8 +37,9 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
     gap: 8,
   },
+  // Sem flex: 1 — dentro de um contêiner de altura automática a coluna colapsava e o texto sumia
   infoCol: {
-    flex: 1,
+    alignSelf: 'stretch',
   },
   headerTitle: {
     color: '#E2E8F0',
