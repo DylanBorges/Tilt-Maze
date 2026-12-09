@@ -40,9 +40,10 @@ export default function PhasesScreen() {
             style={{ gap: 6 }}
           />
         </Pressable>
-        <Text pointerEvents="none" style={styles.headerTitle}>
+        <Text style={styles.headerTitle}>
           Fases Básicas
         </Text>
+        <View style={styles.headerBalance} />
       </View>
 
       <ScrollView
@@ -201,20 +202,23 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   backButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    minHeight: 44,
+    minWidth: 96,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     borderRadius: 10,
     backgroundColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  headerBalance: { width: 96 },
   backButtonText: {
     color: '#E2E8F0',
     fontSize: 13,
     fontWeight: '700',
   },
   headerTitle: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
+    flex: 1,
     textAlign: 'center',
     color: '#F8FAFC',
     fontSize: 18,

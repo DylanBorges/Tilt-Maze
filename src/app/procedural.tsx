@@ -201,10 +201,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   backButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    minHeight: 44,
+    minWidth: 96,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     borderRadius: 10,
     backgroundColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   backButtonText: {
     color: '#E2E8F0',

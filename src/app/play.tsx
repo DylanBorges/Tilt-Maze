@@ -43,10 +43,10 @@ export default function PlayScreen() {
             style={{ gap: 6 }}
           />
         </Pressable>
-        <View style={styles.headerSpacer} />
-        <Text pointerEvents="none" style={styles.headerTitle}>
+        <Text style={styles.headerTitle}>
           Jogar
         </Text>
+        <View style={styles.headerBalance}>
         <Pressable
           accessibilityLabel="Recordes e melhores tempos"
           style={({ pressed }) => [styles.trophyButton, pressed && styles.pressed]}
@@ -54,6 +54,7 @@ export default function PlayScreen() {
         >
           <GameIcon name="trophy" size={22} color="#FBBF24" />
         </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -200,17 +201,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   backButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    minHeight: 44,
+    minWidth: 96,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     borderRadius: 10,
     backgroundColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   backButtonText: { color: '#E2E8F0', fontSize: 13, fontWeight: '700' },
-  headerSpacer: { flex: 1 },
+  headerBalance: { width: 96, alignItems: 'flex-end' },
   headerTitle: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
+    flex: 1,
     textAlign: 'center',
     color: '#F8FAFC',
     fontSize: 18,
