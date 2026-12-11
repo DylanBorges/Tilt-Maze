@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { WebView as RNWebView, WebViewMessageEvent } from 'react-native-webview';
+import { tiltGamepad } from '../../modules/tilt-gamepad';
 
 // A tipagem do WebView mistura props de várias plataformas; usamos uma interface mínima.
 interface WebViewHandle {
@@ -42,6 +43,11 @@ export interface GamepadStatus {
 
 interface GamepadBridgeProps {
   enabled?: boolean;
+  /**
+   * Android: consome os eventos do controle, para o analógico não navegar pelos menus do sistema
+   * enquanto se joga. Em telas de menu, deixe desligado.
+   */
+  capture?: boolean;
   /** Direção do analógico (ou direcional) esquerdo, de -1 a 1. Y negativo = cima. */
   onAxes?: (x: number, y: number) => void;
   onButton?: (name: GamepadButtonName, pressed: boolean) => void;
@@ -85,7 +91,55 @@ true;
 
 const HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width"></head><body></body></html>`;
 
-export function GamepadBridge({
+/**
+ * Android: lê o controle pelo módulo nativo `tilt-gamepad` (botões e analógicos).
+ * Outras plataformas ou builds sem o módulo: usa o leitor por WebView abaixo.
+ */
+export function GamepadBridge(props: GamepadBridgeProps) {
+  if (tiltGamepad) {
+    return <NativeGamepadBridge {...props} />;
+  }
+  return <WebViewGamepadBridge {...props} />;
+}
+
+function NativeGamepadBridge({
+  enabled = true,
+  capture = false,
+  onAxes,
+  onButton,
+  onStatus,
+}: GamepadBridgeProps) {
+  const handlers = useRef({ onAxes, onButton, onStatus });
+
+  useEffect(() => {
+    handlers.current = { onAxes, onButton, onStatus };
+  });
+
+  useEffect(() => {
+    const native = tiltGamepad;
+    if (!enabled || !native) return;
+    const subscriptions = [
+      native.addListener('onAxes', (e) => handlers.current.onAxes?.(e.x, e.y)),
+      native.addListener('onButton', (e) => {
+        if ((GAMEPAD_BUTTON_NAMES as readonly string[]).includes(e.name)) {
+          handlers.current.onButton?.(e.name as GamepadButtonName, e.pressed);
+        }
+      }),
+      native.addListener('onStatus', (e) => handlers.current.onStatus?.(e)),
+    ];
+    native.start(capture);
+    handlers.current.onStatus?.(native.getStatus());
+    return () => {
+      subscriptions.forEach((subscription) => subscription.remove());
+      native.stop();
+      handlers.current.onAxes?.(0, 0);
+    };
+  }, [enabled, capture]);
+
+  return null;
+}
+
+function WebViewGamepadBridge({
   enabled = true,
   onAxes,
   onButton,

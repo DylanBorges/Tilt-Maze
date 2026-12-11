@@ -674,6 +674,7 @@ function GameSession({
       {/* Controle físico (gamepad): analógico move a bolinha, Start pausa */}
       <GamepadBridge
         enabled={isFocused && status !== 'completed'}
+        capture
         onAxes={(x, y) => setManualTilt({ x, y })}
         onButton={(name, pressed) => {
           if (name !== 'start' || !pressed) return;
