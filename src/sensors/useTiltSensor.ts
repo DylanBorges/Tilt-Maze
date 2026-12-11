@@ -18,6 +18,8 @@ export interface UseTiltSensorOptions {
   settings: GameSettings;
   /** Callback opcional disparado quando o aplicativo vai para segundo plano */
   onBackground?: () => void;
+  /** Se falso, não atualiza `tiltPreview` (evita re-renders em telas que só leem `tiltRef`). Padrão: verdadeiro */
+  trackPreview?: boolean;
 }
 
 export interface UseTiltSensorResult {
@@ -39,6 +41,7 @@ export function useTiltSensor({
   enabled,
   settings,
   onBackground,
+  trackPreview = true,
 }: UseTiltSensorOptions): UseTiltSensorResult {
   const [isSensorAvailable, setIsSensorAvailable] = useState<boolean>(false);
   const [tiltPreview, setTiltPreview] = useState<Vector2D>({ x: 0, y: 0 });
@@ -48,11 +51,13 @@ export function useTiltSensor({
 
   const settingsRef = useRef<GameSettings>(settings);
   const onBackgroundRef = useRef(onBackground);
+  const trackPreviewRef = useRef(trackPreview);
 
   useEffect(() => {
     settingsRef.current = settings;
     onBackgroundRef.current = onBackground;
-  }, [settings, onBackground]);
+    trackPreviewRef.current = trackPreview;
+  }, [settings, onBackground, trackPreview]);
 
   const smoothedSensorRef = useRef<Vector2D>({ x: 0, y: 0 });
   const sensorTiltRef = useRef<Vector2D>({ x: 0, y: 0 });
@@ -100,6 +105,7 @@ export function useTiltSensor({
       y: Math.max(-1.8, Math.min(1.8, combinedY)),
     };
 
+    if (!trackPreviewRef.current) return;
     const now = Date.now();
     if (now - lastPreviewUpdateRef.current >= 60) {
       lastPreviewUpdateRef.current = now;

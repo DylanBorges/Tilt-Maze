@@ -27,7 +27,10 @@ import {
   sanitizeProgress,
   sanitizeSettings,
 } from '../storage/storage';
-import { CELL_GOAL, CELL_HAZARD, CELL_START } from '../types/game';
+import { predictBall, SIM_STEP, VisualSmoother } from '../game/netcode';
+import { createRaceLevel, createReverseLevel } from '../game/raceLevel';
+import { buildRoomCode, isValidIpv4, parseRoomCode } from '../game/roomLink';
+import { CELL_GOAL, CELL_HAZARD, CELL_START, CELL_WALL } from '../types/game';
 
 function assertOk(condition: unknown, message: string): void {
   if (!condition) {
@@ -76,7 +79,7 @@ export function runValidationTests() {
     );
   }
   console.log(
-    '✔ [1/6] Todas as 5 fases validadas (início, chegada e caminho alcançável via BFS).'
+    '✔ [1/9] Todas as 5 fases validadas (início, chegada e caminho alcançável via BFS).'
   );
 
   // 2. Movimento da bolinha pela inclinação (RF-03)
@@ -96,7 +99,7 @@ export function runValidationTests() {
     'Inclinar para a direita (+x) deve mover a bolinha para a direita.'
   );
   assertEqual(movedRight.reachedGoal, false);
-  console.log('✔ [2/6] Movimentação física por inclinação verificada.');
+  console.log('✔ [2/9] Movimentação física por inclinação verificada.');
 
   // 3. Detecção de Colisão com Paredes (RF-04)
   let wallTestBall = createInitialBallState(level1);
@@ -117,7 +120,7 @@ export function runValidationTests() {
     wallTestBall.y - wallTestBall.radius >= 1.0 - 1e-4,
     'A bolinha não pode atravessar a parede superior na linha 0.'
   );
-  console.log('✔ [3/6] Detecção de colisões AABB contra paredes verificada.');
+  console.log('✔ [3/9] Detecção de colisões AABB contra paredes verificada.');
 
   // 4. Detecção de Armadilhas e Ponto de Chegada (RF-05)
   const level2 = LEVELS[1];
@@ -161,7 +164,7 @@ export function runValidationTests() {
     true,
     'Alcançar o ponto de chegada deve concluir a fase.'
   );
-  console.log('✔ [4/6] Detecção de armadilhas e conclusão de fase verificadas.');
+  console.log('✔ [4/9] Detecção de armadilhas e conclusão de fase verificadas.');
 
   // 5. Filtragem do Acelerômetro, Sensibilidade, Gravidade e Postura
   assertEqual(
@@ -244,7 +247,7 @@ export function runValidationTests() {
   assertEqual(clampSensitivity(99), 2.5);
   assertEqual(clampSensitivity(0.1), 0.4);
   console.log(
-    '✔ [5/6] Filtragem de ruído, calibração, postura e gravidade verificadas.'
+    '✔ [5/9] Filtragem de ruído, calibração, postura e gravidade verificadas.'
   );
 
   // 6. Persistência e Sanitização de Dados (RF-09, RF-10 e Seção 5.4)
@@ -299,7 +302,7 @@ export function runValidationTests() {
 
   assertEqual(formatTimeMs(65430), '01:05.43');
   console.log(
-    '✔ [6/7] Persistência local, recordes e validação de dados verificados.'
+    '✔ [6/9] Persistência local, recordes e validação de dados verificados.'
   );
 
   // 7. Geração Procedural e Alcançabilidade Matemática de Labirintos Gigantes
@@ -329,8 +332,67 @@ export function runValidationTests() {
     );
   }
   console.log(
-    '✔ [7/7] Geração procedural e alcançabilidade matemática (até 33×33) verificadas.\n'
+    '✔ [7/9] Geração procedural e alcançabilidade matemática (até 33×33) verificadas.\n'
   );
+  // 8. Projeção de rede do multijogador (convidado)
+  const raceLevel = createRaceLevel(12345, 'small');
+  const reverseLevel = createReverseLevel(raceLevel);
+  const guestStart = createInitialBallState(reverseLevel);
+  assertEqual(
+    findCellByType(reverseLevel, CELL_START)?.row,
+    findCellByType(raceLevel, CELL_GOAL)?.row,
+    'labirinto invertido deve começar onde o original termina'
+  );
+  assertOk(
+    predictBall(guestStart, reverseLevel, { x: 1, y: 1 }, 0) === guestStart,
+    'projeção de 0 s deve devolver o próprio estado.'
+  );
+  const manual = (() => {
+    let b = guestStart;
+    for (let i = 0; i < 6; i++) b = stepBallPhysics(b, reverseLevel, { x: 1, y: 0.5 }, SIM_STEP, 1).ball;
+    return b;
+  })();
+  const projected = predictBall(guestStart, reverseLevel, { x: 1, y: 0.5 }, 6 * SIM_STEP);
+  assertOk(
+    Math.abs(projected.x - manual.x) < 1e-6 && Math.abs(projected.y - manual.y) < 1e-6,
+    'projeção deve equivaler a repetir o passo fixo da física.'
+  );
+  for (const tilt of [{ x: 1.8, y: 1.8 }, { x: -1.8, y: -1.8 }, { x: 1.8, y: -1.8 }]) {
+    const far = predictBall(guestStart, reverseLevel, tilt, 5);
+    assertOk(
+      far.x >= 0 && far.x <= reverseLevel.cols && far.y >= 0 && far.y <= reverseLevel.rows,
+      'projeção não pode sair do labirinto.'
+    );
+    assertOk(
+      reverseLevel.grid[Math.floor(far.y)]?.[Math.floor(far.x)] !== CELL_WALL,
+      'projeção não pode terminar dentro de uma parede.'
+    );
+  }
+  const smoother = new VisualSmoother();
+  const first = smoother.apply({ ...guestStart }, 0.016, true);
+  assertEqual(first.x, guestStart.x, 'primeiro quadro não aplica correção');
+  const jumped = smoother.apply({ ...guestStart, x: guestStart.x + 0.3 }, 0, true);
+  assertOk(
+    Math.abs(jumped.x - guestStart.x) < 1e-9,
+    'correção pequena deve manter a bolinha onde ela estava (sem pulo).'
+  );
+  const settled = smoother.apply({ ...guestStart, x: guestStart.x + 0.3 }, 1, false);
+  assertOk(
+    Math.abs(settled.x - (guestStart.x + 0.3)) < 0.01,
+    'o erro visual deve se dissolver em cerca de 1 s.'
+  );
+  const snapped = smoother.apply({ ...guestStart, x: guestStart.x + 5 }, 0, true);
+  assertEqual(snapped.x, guestStart.x + 5, 'erro grande deve virar salto direto');
+  console.log('✔ [8/9] Projeção e suavização do multijogador verificadas.\n');
+  // 9. Código da sala (QR code)
+  assertEqual(parseRoomCode(buildRoomCode('192.168.1.10')), '192.168.1.10', 'ida e volta do QR');
+  assertEqual(parseRoomCode('  tiltmaze:10.0.0.7 '), '10.0.0.7', 'prefixo sem diferenciar maiúsculas');
+  assertEqual(parseRoomCode('192.168.0.5'), '192.168.0.5', 'endereço puro');
+  assertEqual(parseRoomCode('https://exemplo.com'), null, 'QR de outro assunto');
+  assertEqual(parseRoomCode('TILTMAZE:999.1.1.1'), null, 'octeto acima de 255');
+  assertEqual(parseRoomCode('TILTMAZE:1.2.3'), null, 'endereço incompleto');
+  assertOk(isValidIpv4('255.255.255.255') && !isValidIpv4('1.2.3.4.5'), 'validação de IPv4');
+  console.log('✔ [9/9] Código da sala para QR code verificado.\n');
   console.log('✅ Todos os testes passaram com sucesso!');
 }
 

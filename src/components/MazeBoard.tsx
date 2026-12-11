@@ -115,6 +115,37 @@ const StaticMazeGrid = memo(function StaticMazeGrid({
   );
 });
 
+/** Armadilhas redondas: não mudam durante a partida, então não precisam ser refeitas a cada quadro. */
+const StaticObstacles = memo(function StaticObstacles({
+  obstacles,
+  cellSize,
+}: {
+  obstacles: LevelDefinition['obstacles'];
+  cellSize: number;
+}) {
+  return (
+    <>
+      {obstacles?.map((o, i) => (
+        <View
+          key={i}
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: (o.x - o.radius) * cellSize,
+            top: (o.y - o.radius) * cellSize,
+            width: o.radius * 2 * cellSize,
+            height: o.radius * 2 * cellSize,
+            borderRadius: o.radius * cellSize,
+            backgroundColor: '#090D16',
+            borderWidth: 2,
+            borderColor: '#EF4444',
+          }}
+        />
+      ))}
+    </>
+  );
+});
+
 interface MazeBoardProps {
   level: LevelDefinition;
   ball: BallState;
@@ -200,7 +231,7 @@ export function MazeBoard({
           }}
         >
           <StaticMazeGrid level={level} cellSize={cellSize} />
-          {level.obstacles?.map((o,i) => <View key={i} pointerEvents="none" style={{position:'absolute',left:(o.x-o.radius)*cellSize,top:(o.y-o.radius)*cellSize,width:o.radius*2*cellSize,height:o.radius*2*cellSize,borderRadius:o.radius*cellSize,backgroundColor:'#090D16',borderWidth:2,borderColor:'#EF4444'}} />) }
+          <StaticObstacles obstacles={level.obstacles} cellSize={cellSize} />
 
           {opponent && <View pointerEvents="none" style={{position:'absolute',left:(opponent.x-opponent.radius)*cellSize,top:(opponent.y-opponent.radius)*cellSize,width:opponent.radius*2*cellSize,height:opponent.radius*2*cellSize,borderRadius:opponent.radius*cellSize,backgroundColor:'#F59E0B',borderColor:'#FFFFFF',borderWidth:2}} />}
           {/* Bolinha controlada pelo jogador */}

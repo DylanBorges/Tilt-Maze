@@ -35,6 +35,13 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O Tilt Maze usa a câmera só para ler o QR code da sala do multijogador.",
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {
